@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#121215" />
+  <title>Ardi's Studio Pro</title>
+  <link id="pwa-manifest-link" rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              950: '#09090b',
+              900: '#121215',
+              800: '#18181c',
+              700: '#27272a',
+              600: '#3f3f46',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #121215; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .checkerboard {
+      background-color: #18181c;
+      background-image:
+        linear-gradient(45deg, #222227 25%, transparent 25%),
+        linear-gradient(-45deg, #222227 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #222227 75%),
+        linear-gradient(-45deg, transparent 75%, #222227 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area-wrapper, #print-area-wrapper * { visibility: visible; }
+      #print-area-wrapper {
+        position: fixed;
+        inset: 0;
+        background: white;
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body class="bg-studio-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-blue-500/30">
+
+  <!-- Header -->
+  <header class="border-b border-studio-700/80 bg-studio-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 font-bold text-white text-sm shrink-0">
+          AS
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-white flex items-center gap-2 truncate">
+            <span>Ardi's Studio Pro</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hidden sm:inline">
+              BERKAH FOTOCOPY
+            </span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 hidden xl:block">Pas Foto Formal Tegak Tanpa API Key • Kunci 100% Wajah &amp; Baju Asli • Paket Cetak A4 &amp; 4R (300 DPI)</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Install PC Menu -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex bg-studio-800 p-1 rounded-xl border border-studio-700">
+          <button id="tab-editor" onclick="setWorkspaceMode('editor')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-all">
+            Editor Foto
+          </button>
+          <button id="tab-print" onclick="setWorkspaceMode('print')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition-all">
+            Cetak A4 &amp; 4R
+          </button>
+        </div>
+
+        <button id="btn-install-pc" type="button" onclick="openInstallPcModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-200 text-xs font-semibold flex items-center gap-1.5 transition-all" title="Instal aplikasi ke PC (manifest.json & sw.js)">
+          <svg class="w-3.5 h-3.5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span>Instal PC</span>
+        </button>
+
+        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-500/30 text-[11px] font-medium text-emerald-300">
+          <span>🔒</span>
+          <span>Terkunci</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:divide-x lg:divide-studio-700/80">
+    
+    <!-- Left Sidebar: Controls -->
+    <aside class="lg:col-span-4 xl:col-span-3 bg-studio-900/60 p-4 space-y-5 overflow-y-auto lg:max-h-[calc(100vh-3.5rem)]">
+      
+      <!-- Step 1: Upload -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">1. Unggah Foto Dasar</h2>
+          <span id="image-res-badge" class="text-[11px] text-zinc-500">Belum ada foto</span>
+        </div>
+        <label id="drop-zone" class="block border-2 border-dashed border-studio-700 hover:border-blue-500/70 bg-studio-800/50 hover:bg-studio-800 rounded-2xl p-4 text-center cursor-pointer transition-all group">
+          <input id="photo-input" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
+          <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-studio-700/70 group-hover:bg-blue-500/20 text-zinc-300 group-hover:text-blue-400 flex items-center justify-center transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          </div>
+          <p class="text-xs font-semibold text-zinc-200">Klik atau seret foto ke sini</p>
+          <p class="text-[11px] text-zinc-500 mt-0.5">JPG, PNG, WEBP • Otomatis diluruskan tegak</p>
+        </label>
+      </section>
+
+      <!-- Step 2: Background Color -->
+      <section class="space-y-3 pt-2 border-t border-studio-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">2. Warna Latar Studio</h2>
+          <span id="selected-bg-label" class="text-[11px] text-blue-400 font-medium">Merah Standar (#DB1514)</span>
+        </div>
+        
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="selectBgColor('#DB1514', 'Merah Standar (#DB1514)')" data-bg="#DB1514" class="bg-preset-btn ring-2 ring-blue-500 bg-studio-800 p-2 rounded-xl flex flex-col items-center gap-1.5 transition-all">
+            <span class="w-6 h-6 rounded-full bg-[#DB1514] border border-white/20 shadow-inner"></span>
+            <span class="text-[11px] font-medium">Merah</span>
+          </button>
+          <button type="button" onclick="selectBgColor('#0066CC', 'Biru Standar (#0066CC)')" data-bg="#0066CC" class="bg-preset-btn bg-studio-800 p-2 rounded-xl flex flex-col items-center gap-1.5 transition-all">
+            <span class="w-6 h-6 rounded-full bg-[#0066CC] border border-white/20 shadow-inner"></span>
+            <span class="text-[11px] font-medium">Biru</span>
+          </button>
+          <button type="button" onclick="selectBgColor('#FFFFFF', 'Putih Bersih (#FFFFFF)')" data-bg="#FFFFFF" class="bg-preset-btn bg-studio-800 p-2 rounded-xl flex flex-col items-center gap-1.5 transition-all">
+            <span class="w-6 h-6 rounded-full bg-white border border-zinc-400 shadow-inner"></span>
+            <span class="text-[11px] font-medium">Putih</span>
+          </button>
+          <label class="bg-studio-800 hover:bg-studio-700 p-2 rounded-xl flex flex-col items-center gap-1.5 cursor-pointer transition-all" title="Pilih warna latar kustom">
+            <input type="color" id="custom-bg-picker" value="#DB1514" onchange="selectBgColor(this.value, 'Kustom (' + this.value.toUpperCase() + ')')" class="w-6 h-6 rounded-full bg-transparent border-0 cursor-pointer" />
+            <span class="text-[11px] font-medium">Kustom</span>
+          </label>
+        </div>
+
+        <!-- Edge Feathering Control for Offline Fallback -->
+        <div class="bg-studio-800/60 p-3 rounded-xl border border-studio-700/80 space-y-1.5">
+          <div class="flex justify-between text-[11px] text-zinc-300">
+            <span>Haluskan Tepi Potongan (Mode Lokal)</span>
+            <span id="feather-val">2 px</span>
+          </div>
+          <input id="feather-slider" type="range" min="0" max="8" step="1" value="2" oninput="updateFeather(this.value)" class="w-full accent-blue-500 h-1.5 bg-studio-700 rounded-lg cursor-pointer" />
+        </div>
+      </section>
+
+      <!-- Step 3: Upright Studio Generate Action -->
+      <section class="space-y-3 pt-2 border-t border-studio-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">3. Generate Pas Foto Formal</h2>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-500/15 text-blue-300">Tanpa API Key</span>
+        </div>
+
+        <div class="bg-studio-800/70 border border-studio-700 rounded-xl p-3 space-y-2 text-[11px] text-zinc-300">
+          <div class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">✓</span>
+            <span><strong>Pose Tegak Studio:</strong> Meluruskan kemiringan kepala, dagu, dan bahu agar menghadap lurus ke depan.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">✓</span>
+            <span><strong>100% Wajah &amp; Baju Asli:</strong> Tidak mengubah pakaian maupun fitur wajah asli foto Anda.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">✓</span>
+            <span><strong>Softbox Studio Lighting:</strong> Pencahayaan lembut merata dengan latar belakang polos tajam.</span>
+          </div>
+        </div>
+
+        <button id="btn-generate-formal" type="button" onclick="generateFormalStudioPhoto()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:from-blue-500 hover:via-indigo-500 hover:to-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Generate Foto Formal Tegak (AI)</span>
+        </button>
+
+        <!-- Manual Upright Head Tilt Fine-Tuning -->
+        <div class="bg-studio-800/60 p-3 rounded-xl border border-studio-700/80 space-y-1.5">
+          <div class="flex justify-between text-[11px] text-zinc-300">
+            <span>Kemiringan Kepala (Tilt)</span>
+            <span id="tilt-val" class="font-semibold text-blue-400">0.0°</span>
+          </div>
+          <input id="tilt-slider" type="range" min="-15" max="15" step="0.5" value="0" oninput="updateAdjustment('tilt', this.value)" class="w-full accent-blue-500 h-1.5 bg-studio-700 rounded-lg cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-zinc-500">
+            <span>-15° (Miring Kiri)</span>
+            <button type="button" onclick="updateAdjustment('tilt', 0)" class="text-blue-400 hover:underline">Luruskan 0°</button>
+            <span>+15° (Miring Kanan)</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Canvas Preview -->
+    <section class="lg:col-span-5 xl:col-span-6 bg-studio-950 flex flex-col justify-between relative min-h-[540px]">
+      <!-- Top Bar Info -->
+      <div class="px-4 py-2.5 border-b border-studio-800/80 flex flex-wrap items-center justify-between gap-2 bg-studio-900/40">
+        <div class="flex items-center gap-2">
+          <span id="canvas-mode-label" class="text-xs font-semibold text-zinc-200">Pratinjau Pas Foto (3×4 cm)</span>
+          <span id="ai-status-pill" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Foto Formal Tegak Aktif
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <label id="guide-toggle-wrapper" class="flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
+            <input id="guide-toggle" type="checkbox" checked onchange="toggleGuide(this.checked)" class="accent-blue-500 rounded" />
+            Garis Panduan Tegak
+          </label>
+          <button id="btn-compare" type="button" onclick="toggleCompareMode()" class="hidden px-2.5 py-1 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-medium text-zinc-200 transition-all">
+            Bandingkan Asli
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Stage -->
+      <div id="canvas-stage" class="flex-1 checkerboard flex items-center justify-center p-6 relative overflow-hidden select-none">
+        <div id="empty-state" class="text-center max-w-xs space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-studio-800/90 border border-studio-700 flex items-center justify-center text-zinc-500">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          </div>
+          <p class="text-sm font-semibold text-zinc-300">Belum Ada Foto Dipilih</p>
+          <p class="text-xs text-zinc-500">Unggah foto wajah di panel kiri lalu klik <strong>Generate Foto Formal Tegak (AI)</strong> untuk meluruskan posisi wajah &amp; mengganti latar belakang studio.</p>
+        </div>
+
+        <canvas id="editor-canvas" class="hidden rounded-lg shadow-2xl border border-white/10 cursor-grab active:cursor-grabbing max-h-[64vh] max-w-full"></canvas>
+        <div id="print-area-wrapper" class="hidden flex items-center justify-center">
+          <canvas id="print-canvas" class="rounded-sm shadow-2xl border border-white/20 max-h-[68vh] max-w-full bg-white"></canvas>
+        </div>
+
+        <!-- Processing Overlay -->
+        <div id="ai-loading-overlay" class="hidden absolute inset-0 bg-studio-950/85 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-12 h-12 rounded-full border-4 border-blue-500/30 border-t-blue-500 animate-spin mb-4"></div>
+          <p id="ai-loading-title" class="text-sm font-bold text-white">Menyusun Foto Formal Tegak Studio...</p>
+          <p id="ai-loading-subtitle" class="text-xs text-zinc-400 mt-1 max-w-xs">Meluruskan posisi kepala &amp; bahu menghadap depan sambil mengunci 100% wajah &amp; baju asli.</p>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Sliders (Editor Mode) -->
+      <div id="editor-adjustments-bar" class="px-4 py-3 border-t border-studio-800/80 bg-studio-900/60 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+            <span>Zoom Foto</span>
+            <span id="zoom-val">100%</span>
+          </div>
+          <input id="zoom-slider" type="range" min="50" max="220" value="100" oninput="updateAdjustment('zoom', this.value)" class="w-full accent-blue-500 h-1.5 bg-studio-700 rounded-lg cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+            <span>Kecerahan Studio</span>
+            <span id="brightness-val">100%</span>
+          </div>
+          <input id="brightness-slider" type="range" min="70" max="140" value="100" oninput="updateAdjustment('brightness', this.value)" class="w-full accent-blue-500 h-1.5 bg-studio-700 rounded-lg cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+            <span>Kontras</span>
+            <span id="contrast-val">100%</span>
+          </div>
+          <input id="contrast-slider" type="range" min="70" max="140" value="100" oninput="updateAdjustment('contrast', this.value)" class="w-full accent-blue-500 h-1.5 bg-studio-700 rounded-lg cursor-pointer" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Menu Paket A4 300 DPI & Ukuran Satuan -->
+    <aside class="lg:col-span-3 bg-studio-900/60 p-4 space-y-5 overflow-y-auto lg:max-h-[calc(100vh-3.5rem)]">
+      
+      <!-- Menu Paket Cetak A4 -->
+      <section class="space-y-2.5 bg-gradient-to-b from-blue-950/35 to-studio-900/40 p-3 rounded-2xl border border-blue-500/30">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+            <span>★</span> Paket Cetak A4 (300 DPI)
+          </h2>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">21 × 29.7 cm</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <!-- Paket 1 -->
+          <button type="button" id="btn-paket-1" onclick="selectPrintLayout('a4_paket_1')" class="print-layout-btn border-2 border-blue-500 bg-blue-500/10 p-2.5 rounded-xl text-left transition-all">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">Paket 1 (Total 6 Lembar)</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Hemat</span>
+            </div>
+            <p class="text-[11px] text-zinc-300 mt-1">2×3 (2 lbr), 3×4 (2 lbr), 4×6 (2 lbr)</p>
+            <p class="text-[10px] text-zinc-400 mt-0.5">4×6 kiri rotasi, 3×4 tengah tegak, 2×3 kanan bertumpuk</p>
+          </button>
+
+          <!-- Paket 2 -->
+          <button type="button" id="btn-paket-2" onclick="selectPrintLayout('a4_paket_2')" class="print-layout-btn border border-studio-700 bg-studio-800/90 hover:border-blue-500 p-2.5 rounded-xl text-left transition-all">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">Paket 2 (Total 12 Lembar)</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">Lengkap</span>
+            </div>
+            <p class="text-[11px] text-zinc-300 mt-1">2×3 (4 lbr), 3×4 (4 lbr), 4×6 (4 lbr)</p>
+            <p class="text-[10px] text-zinc-400 mt-0.5">4×6 atas tegak, 3×4 bawah rotasi, 2×3 kanan grid 2×2</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- Size Presets (Satuan & 4R) -->
+      <section class="space-y-2.5 pt-1 border-t border-studio-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Ukuran Satuan &amp; Lembar 4R</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="selectPhotoSize('2x3')" data-size="2x3" class="size-btn border border-studio-700 bg-studio-800 p-2 rounded-xl text-left transition-all">
+            <div class="text-xs font-bold text-white">2 × 3 cm</div>
+            <div class="text-[10px] text-zinc-400">236 × 354 px</div>
+          </button>
+          <button type="button" onclick="selectPhotoSize('3x4')" data-size="3x4" class="size-btn border-2 border-blue-500 bg-blue-500/10 p-2 rounded-xl text-left transition-all">
+            <div class="text-xs font-bold text-white">3 × 4 cm</div>
+            <div class="text-[10px] text-zinc-400">354 × 472 px</div>
+          </button>
+          <button type="button" onclick="selectPhotoSize('4x6')" data-size="4x6" class="size-btn border border-studio-700 bg-studio-800 p-2 rounded-xl text-left transition-all">
+            <div class="text-xs font-bold text-white">4 × 6 cm</div>
+            <div class="text-[10px] text-zinc-400">472 × 709 px</div>
+          </button>
+          <button type="button" onclick="selectPhotoSize('3.5x4.5')" data-size="3.5x4.5" class="size-btn border border-studio-700 bg-studio-800 p-2 rounded-xl text-left transition-all">
+            <div class="text-xs font-bold text-white">3.5 × 4.5 cm</div>
+            <div class="text-[10px] text-zinc-400">Paspor / Visa</div>
+          </button>
+          <button type="button" onclick="selectPhotoSize('5x5')" data-size="5x5" class="size-btn col-span-2 border border-studio-700 bg-studio-800 p-2 rounded-xl text-left transition-all">
+            <div class="text-xs font-bold text-white">5 × 5 cm (2×2 inci)</div>
+            <div class="text-[10px] text-zinc-400">Visa Amerika / India (591 × 591 px)</div>
+          </button>
+        </div>
+        <button type="button" onclick="resetPosition()" class="w-full py-2 px-3 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-medium text-zinc-300 transition-all">
+          Reset Posisi, Kemiringan &amp; Zoom
+        </button>
+      </section>
+
+      <!-- Print Sheet Options -->
+      <section class="space-y-2.5 pt-2 border-t border-studio-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Opsi Lembar Cetak</h2>
+          <button type="button" onclick="selectPrintLayout('4r_grid')" id="btn-4r-grid" class="print-layout-btn text-[11px] font-semibold px-2 py-0.5 rounded-lg border border-studio-700 bg-studio-800 text-zinc-400">
+            Mode 4R Satu Ukuran
+          </button>
+        </div>
+
+        <div id="4r-orient-controls" class="grid grid-cols-2 gap-2 opacity-40 pointer-events-none">
+          <button type="button" onclick="setPrintOrientation('landscape')" id="btn-orient-landscape" class="py-1.5 px-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/10 text-xs font-semibold text-white">
+            4R Mendatar
+          </button>
+          <button type="button" onclick="setPrintOrientation('portrait')" id="btn-orient-portrait" class="py-1.5 px-2.5 rounded-xl border border-studio-700 bg-studio-800 text-xs font-medium text-zinc-300">
+            4R Tegak
+          </button>
+        </div>
+
+        <label class="flex items-center justify-between bg-studio-800/60 px-3 py-2 rounded-xl border border-studio-700/80 cursor-pointer">
+          <span class="text-xs text-zinc-300">Garis Bantu Potong (Crop Marks)</span>
+          <input id="crop-marks-toggle" type="checkbox" onchange="renderPrintSheet()" class="w-4 h-4 accent-blue-600 rounded" />
+        </label>
+      </section>
+
+      <!-- Download & Export -->
+      <section class="space-y-2 pt-2 border-t border-studio-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Unduh &amp; Cetak (300 DPI)</h2>
+        <button type="button" onclick="downloadPrintSheet()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span id="btn-download-sheet-label">Unduh Paket 1 A4 (JPG 300 DPI)</span>
+        </button>
+        <button type="button" onclick="printDirect()" class="w-full py-2 px-4 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-zinc-200 font-semibold text-xs flex items-center justify-center gap-2 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print Langsung ke Printer
+        </button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="downloadSinglePhoto('image/jpeg')" class="py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold text-[11px] transition-all">
+            Satuan JPG
+          </button>
+          <button type="button" onclick="downloadSinglePhoto('image/png')" class="py-2 px-3 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-zinc-300 font-semibold text-[11px] transition-all">
+            Satuan PNG
+          </button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Instal PC Modal (PWA manifest.json & sw.js) -->
+  <div id="install-pc-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-studio-900 border border-studio-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-studio-800 pb-3">
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <span>💻</span> Instal Ardi's Studio Pro ke PC
+          </h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Konfigurasi PWA dengan <code class="text-blue-400">manifest.json</code> &amp; <code class="text-emerald-400">sw.js</code></p>
+        </div>
+        <button type="button" onclick="closeInstallPcModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div id="pwa-status-box" class="bg-studio-950 border border-studio-800 rounded-xl p-3 text-xs space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">Status Service Worker (sw.js):</span>
+          <span id="sw-status-text" class="font-semibold text-amber-400">Memeriksa...</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">Origin / Protokol:</span>
+          <span id="pwa-origin-text" class="font-mono text-[11px] text-zinc-300 truncate max-w-[240px]">-</span>
+        </div>
+      </div>
+
+      <button id="btn-trigger-native-install" type="button" onclick="triggerNativePcInstall()" class="hidden w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-600/25 transition-all">
+        Instal Aplikasi di PC Sekarang
+      </button>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" onclick="downloadManifestJson()" class="py-2.5 px-3 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+          <span>⬇</span> Unduh manifest.json
+        </button>
+        <button type="button" onclick="downloadServiceWorkerJs()" class="py-2.5 px-3 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+          <span>⬇</span> Unduh sw.js
+        </button>
+      </div>
+
+      <div class="bg-studio-800/60 border border-studio-700/70 rounded-xl p-3 text-[11px] text-zinc-300 space-y-1.5 leading-relaxed">
+        <p class="font-semibold text-white">Cara Memasang di PC (Chrome / Edge):</p>
+        <p>1. Simpan file HTML ini, <code class="text-blue-400">manifest.json</code>, dan <code class="text-emerald-400">sw.js</code> dalam satu folder yang sama (atau jalankan di server lokal / GitHub Pages).</p>
+        <p>2. Di Chrome/Edge, klik ikon <strong>Instal</strong> di bilah alamat atau buka menu <strong>⋮ &rarr; Simpan dan bagikan &rarr; Instal Ardi's Studio Pro</strong>.</p>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="closeInstallPcModal()" class="px-4 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-semibold text-zinc-200">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // PWA manifest.json & sw.js Generators + PC Install Prompt Handler
+    function generateAppIconDataUrl(size = 512) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#2563eb');
+      grad.addColorStop(1, '#4f46e5');
+      ctx.fillStyle = grad;
+      const r = Math.round(size * 0.22);
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, r);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.round(size * 0.36)}px system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('AS', size / 2, size * 0.52);
+      return c.toDataURL('image/png');
+    }
+
+    function getManifestObject() {
+      const icon512 = generateAppIconDataUrl(512);
+      const icon192 = generateAppIconDataUrl(192);
+      return {
+        name: "Ardi's Studio Pro",
+        short_name: "Ardi Studio",
+        description: "Aplikasi pas foto formal tegak, ganti latar studio & cetak Paket 1 - Paket 2 A4 300 DPI.",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        orientation: "any",
+        background_color: "#09090b",
+        theme_color: "#121215",
+        icons: [
+          {
+            src: icon192,
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any maskable"
+          },
+          {
+            src: icon512,
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any maskable"
+          }
+        ]
+      };
+    }
+
+    function getServiceWorkerCode() {
+      return `const CACHE_NAME = 'ardis-studio-pro-v1';
+const STATIC_ASSETS = [
+  './',
+  './manifest.json'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => cached);
+    })
+  );
+});
+`;
+    }
+
+    let deferredInstallPrompt = null;
+
+    function setupPwaInstallAndServiceWorker() {
+      const originText = document.getElementById('pwa-origin-text');
+      const swStatusText = document.getElementById('sw-status-text');
+
+      if (originText) {
+        originText.textContent = window.location.href || window.location.protocol;
+      }
+
+      // Attach runtime manifest Blob URL when served over http/https so browser recognizes PWA manifest cleanly
+      try {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          const manifestBlob = new Blob([JSON.stringify(getManifestObject(), null, 2)], {
+            type: 'application/manifest+json'
+          });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const linkEl = document.getElementById('pwa-manifest-link');
+          if (linkEl) linkEl.href = manifestUrl;
+        }
+      } catch (e) {
+        // Ignore blob manifest fallback issues
+      }
+
+      // Register Service Worker if supported and on http/https/localhost
+      if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+        const swBlob = new Blob([getServiceWorkerCode()], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl)
+          .then(() => {
+            if (swStatusText) {
+              swStatusText.textContent = 'Aktif (sw.js terdaftar)';
+              swStatusText.className = 'font-semibold text-emerald-400';
+            }
+          })
+          .catch(() => {
+            // Fallback to relative ./sw.js if blob SW is restricted by browser origin policy
+            navigator.serviceWorker.register('./sw.js')
+              .then(() => {
+                if (swStatusText) {
+                  swStatusText.textContent = 'Aktif (./sw.js)';
+                  swStatusText.className = 'font-semibold text-emerald-400';
+                }
+              })
+              .catch(() => {
+                if (swStatusText) {
+                  swStatusText.textContent = 'Siap unduh sw.js';
+                  swStatusText.className = 'font-semibold text-zinc-300';
+                }
+              });
+          });
+      } else if (swStatusText) {
+        swStatusText.textContent = 'Mode File Lokal (Unduh sw.js & json)';
+        swStatusText.className = 'font-semibold text-amber-400';
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const nativeBtn = document.getElementById('btn-trigger-native-install');
+        if (nativeBtn) nativeBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        closeInstallPcModal();
+        showToast("Ardi's Studio Pro berhasil diinstal di PC!", 'success');
+      });
+    }
+
+    function openInstallPcModal() {
+      const modal = document.getElementById('install-pc-modal');
+      const nativeBtn = document.getElementById('btn-trigger-native-install');
+      if (nativeBtn) {
+        nativeBtn.classList.toggle('hidden', !deferredInstallPrompt);
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeInstallPcModal() {
+      const modal = document.getElementById('install-pc-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function triggerNativePcInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('btn-trigger-native-install')?.classList.add('hidden');
+      if (choice?.outcome === 'accepted') {
+        showToast("Instalasi Ardi's Studio Pro dimulai...", 'success');
+      }
+    }
+
+    function downloadManifestJson() {
+      const jsonStr = JSON.stringify(getManifestObject(), null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'manifest.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('File manifest.json berhasil diunduh.', 'success');
+    }
+
+    function downloadServiceWorkerJs() {
+      const swStr = getServiceWorkerCode();
+      const blob = new Blob([swStr], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sw.js';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('File sw.js berhasil diunduh.', 'success');
+    }
+
+    // Standard Indonesian ID Photo Dimensions at 300 DPI (1 cm = 118.11 px)
+    const SIZE_PRESETS = {
+      '2x3': { label: '2×3 cm', w: 236, h: 354 },
+      '3x4': { label: '3×4 cm', w: 354, h: 472 },
+      '4x6': { label: '4×6 cm', w: 472, h: 709 },
+      '3.5x4.5': { label: '3.5×4.5 cm', w: 413, h: 531 },
+      '5x5': { label: '5×5 cm', w: 591, h: 591 }
+    };
+
+    const state = {
+      originalImage: null,
+      originalBase64: null,
+      originalMimeType: 'image/jpeg',
+      aiProcessedImage: null,
+      isAIProcessed: false,
+      localCutoutCanvas: null,
+      hasLocalCutout: false,
+      latestMaskCanvas: null,
+      featherPx: 2,
+      workspaceMode: 'editor', // 'editor' | 'print'
+      printLayout: 'a4_paket_1', // 'a4_paket_1' | 'a4_paket_2' | '4r_grid'
+      printOrientation: 'landscape',
+      bgColor: '#DB1514',
+      bgLabel: 'Merah Standar (#DB1514)',
+      sizeKey: '3x4',
+      showGuide: true,
+      compareMode: false,
+      compareSplit: 0.5,
+      adjustments: {
+        zoom: 100,
+        panX: 0,
+        panY: 0,
+        tilt: 0,
+        brightness: 100,
+        contrast: 100
+      }
+    };
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-studio-800 border-studio-700 text-zinc-100',
+        success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+        error: 'bg-red-950/90 border-red-500/40 text-red-200'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    // Local MediaPipe Selfie Segmentation (Offline Fallback + Auto-Leveling)
+    let selfieSegmentation = null;
+    let segmentationResolver = null;
+
+    function initLocalSegmentation() {
+      if (typeof SelfieSegmentation === 'undefined') return;
+      try {
+        selfieSegmentation = new SelfieSegmentation({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+        });
+        selfieSegmentation.setOptions({ modelSelection: 1 });
+        selfieSegmentation.onResults((results) => {
+          if (results.segmentationMask && state.originalImage) {
+            const w = state.originalImage.width;
+            const h = state.originalImage.height;
+
+            const maskCanvas = document.createElement('canvas');
+            maskCanvas.width = w;
+            maskCanvas.height = h;
+            maskCanvas.getContext('2d').drawImage(results.segmentationMask, 0, 0, w, h);
+            state.latestMaskCanvas = maskCanvas;
+
+            rebuildLocalCutout();
+            autoLevelFromMask(maskCanvas);
+          }
+          if (segmentationResolver) {
+            segmentationResolver();
+            segmentationResolver = null;
+          }
+        });
+      } catch (e) {
+        console.warn('MediaPipe init skipped:', e);
+      }
+    }
+
+    function rebuildLocalCutout() {
+      if (!state.originalImage || !state.latestMaskCanvas) return;
+      const w = state.originalImage.width;
+      const h = state.originalImage.height;
+
+      const cutout = document.createElement('canvas');
+      cutout.width = w;
+      cutout.height = h;
+      const cCtx = cutout.getContext('2d');
+
+      cCtx.save();
+      if (state.featherPx > 0) {
+        cCtx.filter = `blur(${state.featherPx}px)`;
+      }
+      cCtx.drawImage(state.latestMaskCanvas, 0, 0, w, h);
+      cCtx.restore();
+
+      cCtx.globalCompositeOperation = 'source-in';
+      cCtx.drawImage(state.originalImage, 0, 0, w, h);
+      cCtx.globalCompositeOperation = 'source-over';
+
+      state.localCutoutCanvas = cutout;
+      state.hasLocalCutout = true;
+    }
+
+    function autoLevelFromMask(maskCanvas) {
+      try {
+        const sampleW = 120;
+        const sampleH = Math.round((maskCanvas.height / maskCanvas.width) * sampleW);
+        const sCanvas = document.createElement('canvas');
+        sCanvas.width = sampleW;
+        sCanvas.height = sampleH;
+        const sCtx = sCanvas.getContext('2d');
+        sCtx.drawImage(maskCanvas, 0, 0, sampleW, sampleH);
+        const data = sCtx.getImageData(0, 0, sampleW, sampleH).data;
+
+        let minY = sampleH;
+        let maxY = 0;
+        for (let y = 0; y < sampleH; y++) {
+          for (let x = 0; x < sampleW; x++) {
+            if (data[(y * sampleW + x) * 4] > 140) {
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        const span = maxY - minY;
+        if (span < 20) return;
+
+        const topEnd = minY + Math.round(span * 0.28);
+        const midEnd = minY + Math.round(span * 0.52);
+
+        let topSumX = 0, topCount = 0;
+        let midSumX = 0, midCount = 0;
+
+        for (let y = minY; y <= midEnd; y++) {
+          for (let x = 0; x < sampleW; x++) {
+            if (data[(y * sampleW + x) * 4] > 160) {
+              if (y <= topEnd) {
+                topSumX += x;
+                topCount++;
+              } else {
+                midSumX += x;
+                midCount++;
+              }
+            }
+          }
+        }
+
+        if (topCount > 15 && midCount > 15) {
+          const topCenterX = topSumX / topCount;
+          const midCenterX = midSumX / midCount;
+          const dy = (midEnd - minY) * 0.5;
+          const dx = topCenterX - midCenterX;
+          const angleDeg = Math.atan2(dx, dy) * (180 / Math.PI);
+          if (Math.abs(angleDeg) > 1.2 && Math.abs(angleDeg) < 12) {
+            const corrective = Math.max(-8, Math.min(8, Number((-angleDeg * 0.65).toFixed(1))));
+            state.adjustments.tilt = corrective;
+            document.getElementById('tilt-slider').value = corrective;
+            document.getElementById('tilt-val').textContent = `${corrective.toFixed(1)}°`;
+          }
+        }
+      } catch (e) {
+        // Ignore sampling errors
+      }
+    }
+
+    function runLocalSegmentationFallback() {
+      return new Promise((resolve) => {
+        if (!selfieSegmentation || !state.originalImage) {
+          resolve(false);
+          return;
+        }
+        segmentationResolver = () => resolve(true);
+        selfieSegmentation.send({ image: state.originalImage }).catch(() => resolve(false));
+      });
+    }
+
+    function updateFeather(val) {
+      state.featherPx = Number(val);
+      document.getElementById('feather-val').textContent = `${val} px`;
+      if (state.latestMaskCanvas) {
+        rebuildLocalCutout();
+        refreshActiveView();
+      }
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      loadImageFile(file);
+    }
+
+    function loadImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Harap pilih file gambar (JPG, PNG, WEBP).', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const off = document.createElement('canvas');
+          off.width = w;
+          off.height = h;
+          off.getContext('2d').drawImage(img, 0, 0, w, h);
+
+          const dataUrl = off.toDataURL('image/jpeg', 0.94);
+          state.originalBase64 = dataUrl.split(',')[1];
+          state.originalMimeType = 'image/jpeg';
+
+          const normalizedImg = new Image();
+          normalizedImg.onload = () => {
+            state.originalImage = normalizedImg;
+            state.aiProcessedImage = null;
+            state.isAIProcessed = false;
+            state.localCutoutCanvas = null;
+            state.hasLocalCutout = false;
+            state.latestMaskCanvas = null;
+            state.compareMode = false;
+
+            document.getElementById('btn-compare').classList.add('hidden');
+            document.getElementById('ai-status-pill').classList.add('hidden');
+            document.getElementById('image-res-badge').textContent = `${w} × ${h} px`;
+            document.getElementById('empty-state').classList.add('hidden');
+
+            resetPosition();
+            refreshActiveView();
+            showToast('Foto dimuat! Klik "Generate Foto Formal Tegak (AI)" untuk hasil studio tegak.', 'success');
+          };
+          normalizedImg.src = dataUrl;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-blue-500', 'bg-studio-800');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-blue-500', 'bg-studio-800');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-blue-500', 'bg-studio-800');
+      if (e.dataTransfer.files?.[0]) loadImageFile(e.dataTransfer.files[0]);
+    });
+
+    function selectBgColor(hex, label) {
+      state.bgColor = hex;
+      state.bgLabel = label;
+      document.getElementById('selected-bg-label').textContent = label;
+      document.querySelectorAll('.bg-preset-btn').forEach(btn => {
+        const isSelected = btn.dataset.bg === hex;
+        btn.classList.toggle('ring-2', isSelected);
+        btn.classList.toggle('ring-blue-500', isSelected);
+      });
+      refreshActiveView();
+    }
+
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(url, options);
+        if (response.ok) return response;
+        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+          continue;
+        }
+        return response;
+      }
+    }
+
+    async function generateFormalStudioPhoto() {
+      if (!state.originalBase64) {
+        showToast('Unggah foto terlebih dahulu.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-generate-formal');
+      const loadingOverlay = document.getElementById('ai-loading-overlay');
+      const loadingTitle = document.getElementById('ai-loading-title');
+      const loadingSub = document.getElementById('ai-loading-subtitle');
+
+      if (state.workspaceMode !== 'editor') setWorkspaceMode('editor');
+
+      btn.disabled = true;
+      loadingOverlay.classList.remove('hidden');
+      loadingTitle.textContent = 'Menyusun Foto Formal Tegak Studio...';
+      loadingSub.textContent = `Meluruskan pose menghadap depan, menjaga 100% wajah & baju asli, latar ${state.bgLabel}`;
+
+      const formalUprightPrompt = `Transform this photo into a true upright, straight-on, front-facing formal studio ID photo (pas foto formal tegak ala studio foto profesional).
+1. STRICT IDENTITY & CLOTHING LOCK: Preserve 100% of the person's exact facial features, face structure, eyes, nose, mouth, skin tone, hair, and exact original clothing/outfit—do NOT change the clothes or face.
+2. UPRIGHT STUDIO POSTURE & ALIGNMENT: Gently straighten any head tilt, chin angle, or uneven shoulder tilt so the subject faces directly forward with level eyes, upright head posture, and balanced symmetrical shoulders centered in the frame.
+3. SOLID STUDIO BACKGROUND: Replace the background completely with a clean, uniform, flat solid studio backdrop in exact hex color ${state.bgColor} (${state.bgLabel}) with zero shadows or gradients.
+4. STUDIO LIGHTING & CLARITY: Apply soft, even professional studio softbox lighting to remove harsh shadows on the face and neck, producing crisp, natural skin texture and high-resolution studio portrait quality.`;
+
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: formalUprightPrompt },
+              {
+                inlineData: {
+                  mimeType: state.originalMimeType,
+                  data: state.originalBase64
+                }
+              }
+            ]
+          }],
+          generationConfig: {
+            responseModalities: ['TEXT', 'IMAGE']
+          }
+        };
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response || !response.ok) {
+          throw new Error('Fallback to local upright mode');
+        }
+
+        const result = await response.json();
+        const parts = result?.candidates?.[0]?.content?.parts || [];
+        const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+        if (!imgPart) {
+          throw new Error('No image returned');
+        }
+
+        const outMime = imgPart.inlineData.mimeType || 'image/png';
+        const outUrl = `data:${outMime};base64,${imgPart.inlineData.data}`;
+
+        const aiImg = new Image();
+        aiImg.onload = () => {
+          state.aiProcessedImage = aiImg;
+          state.isAIProcessed = true;
+          state.adjustments.tilt = 0;
+          document.getElementById('tilt-slider').value = 0;
+          document.getElementById('tilt-val').textContent = '0.0°';
+
+          document.getElementById('btn-compare').classList.remove('hidden');
+          const pill = document.getElementById('ai-status-pill');
+          pill.textContent = 'Foto Formal Tegak AI Aktif';
+          pill.classList.remove('hidden');
+
+          refreshActiveView();
+          showToast('Pas foto formal tegak studio berhasil dibuat!', 'success');
+        };
+        aiImg.src = outUrl;
+      } catch (err) {
+        loadingTitle.textContent = 'Mengaktifkan Mode Studio Lokal Tegak...';
+        loadingSub.textContent = 'Meluruskan kemiringan kepala, membersihkan latar & menyelaraskan cahaya studio.';
+
+        const ok = await runLocalSegmentationFallback();
+        state.isAIProcessed = false;
+        state.aiProcessedImage = null;
+
+        state.adjustments.brightness = 105;
+        state.adjustments.contrast = 104;
+        document.getElementById('brightness-slider').value = 105;
+        document.getElementById('brightness-val').textContent = '105%';
+        document.getElementById('contrast-slider').value = 104;
+        document.getElementById('contrast-val').textContent = '104%';
+
+        document.getElementById('btn-compare').classList.remove('hidden');
+        const pill = document.getElementById('ai-status-pill');
+        pill.textContent = ok ? 'Studio Tegak Lokal Aktif' : 'Latar Studio Aktif';
+        pill.classList.remove('hidden');
+
+        refreshActiveView();
+        showToast(
+          ok
+            ? 'Foto formal tegak siap (wajah & baju asli terjaga 100%).'
+            : 'Latar studio diterapkan pada pratinjau.',
+          'success'
+        );
+      } finally {
+        btn.disabled = false;
+        loadingOverlay.classList.add('hidden');
+      }
+    }
+
+    function selectPhotoSize(sizeKey) {
+      state.sizeKey = sizeKey;
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        const isSelected = btn.dataset.size === sizeKey;
+        btn.classList.toggle('border-2', isSelected);
+        btn.classList.toggle('border-blue-500', isSelected);
+        btn.classList.toggle('bg-blue-500/10', isSelected);
+        btn.classList.toggle('border', !isSelected);
+        btn.classList.toggle('border-studio-700', !isSelected);
+        btn.classList.toggle('bg-studio-800', !isSelected);
+      });
+
+      if (state.workspaceMode === 'editor') {
+        document.getElementById('canvas-mode-label').textContent = `Pratinjau Pas Foto (${SIZE_PRESETS[sizeKey].label})`;
+      } else if (state.printLayout === '4r_grid') {
+        document.getElementById('canvas-mode-label').textContent = `Lembar Cetak 4R (${SIZE_PRESETS[sizeKey].label})`;
+      }
+      refreshActiveView();
+    }
+
+    function selectPrintLayout(layoutKey) {
+      state.printLayout = layoutKey;
+
+      const p1 = document.getElementById('btn-paket-1');
+      const p2 = document.getElementById('btn-paket-2');
+      const g4r = document.getElementById('btn-4r-grid');
+
+      [p1, p2].forEach(el => {
+        el.classList.remove('border-2', 'border-blue-500', 'bg-blue-500/10');
+        el.classList.add('border', 'border-studio-700', 'bg-studio-800/90');
+      });
+      g4r.classList.remove('border-blue-500', 'bg-blue-500/15', 'text-blue-300');
+      g4r.classList.add('border-studio-700', 'bg-studio-800', 'text-zinc-400');
+
+      if (layoutKey === 'a4_paket_1') {
+        p1.classList.remove('border', 'border-studio-700', 'bg-studio-800/90');
+        p1.classList.add('border-2', 'border-blue-500', 'bg-blue-500/10');
+        document.getElementById('4r-orient-controls').classList.add('opacity-40', 'pointer-events-none');
+        document.getElementById('btn-download-sheet-label').textContent = 'Unduh Paket 1 A4 (JPG 300 DPI)';
+      } else if (layoutKey === 'a4_paket_2') {
+        p2.classList.remove('border', 'border-studio-700', 'bg-studio-800/90');
+        p2.classList.add('border-2', 'border-blue-500', 'bg-blue-500/10');
+        document.getElementById('4r-orient-controls').classList.add('opacity-40', 'pointer-events-none');
+        document.getElementById('btn-download-sheet-label').textContent = 'Unduh Paket 2 A4 (JPG 300 DPI)';
+      } else {
+        g4r.classList.remove('border-studio-700', 'bg-studio-800', 'text-zinc-400');
+        g4r.classList.add('border-blue-500', 'bg-blue-500/15', 'text-blue-300');
+        document.getElementById('4r-orient-controls').classList.remove('opacity-40', 'pointer-events-none');
+        document.getElementById('btn-download-sheet-label').textContent = 'Unduh Lembar 4R (JPG 300 DPI)';
+      }
+
+      setWorkspaceMode('print');
+    }
+
+    function renderPhotoTile(targetCanvas, sizeKey, includeGuide = false) {
+      const preset = SIZE_PRESETS[sizeKey] || SIZE_PRESETS['3x4'];
+      targetCanvas.width = preset.w;
+      targetCanvas.height = preset.h;
+      const ctx = targetCanvas.getContext('2d');
+
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, 0, preset.w, preset.h);
+
+      let activeImg = state.originalImage;
+      if (state.isAIProcessed && state.aiProcessedImage) {
+        activeImg = state.aiProcessedImage;
+      } else if (state.hasLocalCutout && state.localCutoutCanvas) {
+        activeImg = state.localCutoutCanvas;
+      }
+
+      if (!activeImg) return;
+
+      const refW = SIZE_PRESETS['3x4'].w;
+      const panRatio = preset.w / refW;
+
+      const tiltRad = (state.adjustments.tilt * Math.PI) / 180;
+      const tiltCompensation = 1 + Math.abs(Math.sin(tiltRad)) * 0.25;
+
+      const scaleBase = Math.max(preset.w / activeImg.width, preset.h / activeImg.height);
+      const scale = scaleBase * (state.adjustments.zoom / 100) * tiltCompensation;
+      const drawW = activeImg.width * scale;
+      const drawH = activeImg.height * scale;
+      const centerX = preset.w / 2 + (state.adjustments.panX * panRatio);
+      const centerY = preset.h / 2 + (state.adjustments.panY * panRatio);
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      if (tiltRad !== 0) {
+        ctx.rotate(tiltRad);
+      }
+      ctx.filter = `brightness(${state.adjustments.brightness}%) contrast(${state.adjustments.contrast}%)`;
+      ctx.drawImage(activeImg, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+
+      if (state.compareMode && state.originalImage && includeGuide) {
+        const splitX = Math.round(preset.w * state.compareSplit);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, splitX, preset.h);
+        ctx.clip();
+
+        const origScaleBase = Math.max(preset.w / state.originalImage.width, preset.h / state.originalImage.height);
+        const origScale = origScaleBase * (state.adjustments.zoom / 100);
+        const oW = state.originalImage.width * origScale;
+        const oH = state.originalImage.height * origScale;
+        const oX = (preset.w - oW) / 2 + (state.adjustments.panX * panRatio);
+        const oY = (preset.h - oH) / 2 + (state.adjustments.panY * panRatio);
+        ctx.drawImage(state.originalImage, oX, oY, oW, oH);
+        ctx.restore();
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 0);
+        ctx.lineTo(splitX, preset.h);
+        ctx.stroke();
+      }
+
+      if (includeGuide && state.showGuide) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.2;
+
+        const topY = preset.h * 0.1;
+        ctx.beginPath();
+        ctx.moveTo(0, topY);
+        ctx.lineTo(preset.w, topY);
+        ctx.stroke();
+
+        const eyeY = preset.h * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(0, eyeY);
+        ctx.lineTo(preset.w, eyeY);
+        ctx.stroke();
+
+        const shoulderY = preset.h * 0.76;
+        ctx.beginPath();
+        ctx.moveTo(0, shoulderY);
+        ctx.lineTo(preset.w, shoulderY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(preset.w / 2, 0);
+        ctx.lineTo(preset.w / 2, preset.h);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(preset.w / 2, preset.h * 0.41, preset.w * 0.23, preset.h * 0.26, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderEditorCanvas() {
+      const canvas = document.getElementById('editor-canvas');
+      if (!state.originalImage) return;
+      renderPhotoTile(canvas, state.sizeKey, true);
+    }
+
+    function drawPlacedTile(ctx, tileCanvas, x, y, deg = 0, showCropMarks = false) {
+      const w = tileCanvas.width;
+      const h = tileCanvas.height;
+      const boxW = (deg === 90 || deg === -90) ? h : w;
+      const boxH = (deg === 90 || deg === -90) ? w : h;
+
+      ctx.save();
+      ctx.translate(x + boxW / 2, y + boxH / 2);
+      if (deg !== 0) {
+        ctx.rotate((deg * Math.PI) / 180);
+      }
+      ctx.drawImage(tileCanvas, -w / 2, -h / 2);
+      ctx.restore();
+
+      if (showCropMarks) {
+        ctx.save();
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x - 0.5, y - 0.5, boxW + 1, boxH + 1);
+        ctx.restore();
+      }
+    }
+
+    function renderPrintSheet() {
+      const printCanvas = document.getElementById('print-canvas');
+      if (!state.originalImage) return;
+
+      const ctx = printCanvas.getContext('2d');
+      const showMarks = document.getElementById('crop-marks-toggle')?.checked ?? false;
+
+      const tile2x3 = document.createElement('canvas');
+      const tile3x4 = document.createElement('canvas');
+      const tile4x6 = document.createElement('canvas');
+      renderPhotoTile(tile2x3, '2x3', false);
+      renderPhotoTile(tile3x4, '3x4', false);
+      renderPhotoTile(tile4x6, '4x6', false);
+
+      if (state.printLayout === 'a4_paket_1') {
+        const sheetW = 2480;
+        const sheetH = 3508;
+        printCanvas.width = sheetW;
+        printCanvas.height = sheetH;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, sheetW, sheetH);
+
+        const marginX = 32;
+        const marginY = 36;
+        const safeScale = 0.962;
+        const gapX = 16;
+        const gapY = 14;
+
+        ctx.save();
+        ctx.translate(marginX, marginY);
+        ctx.scale(safeScale, safeScale);
+
+        let curX = 0;
+        for (let i = 0; i < 2; i++) {
+          drawPlacedTile(ctx, tile4x6, curX, 0, -90, showMarks);
+          curX += tile4x6.height + gapX;
+        }
+        for (let i = 0; i < 2; i++) {
+          drawPlacedTile(ctx, tile3x4, curX, 0, 0, showMarks);
+          curX += tile3x4.width + gapX;
+        }
+        drawPlacedTile(ctx, tile2x3, curX, 0, 90, showMarks);
+        drawPlacedTile(ctx, tile2x3, curX, tile2x3.width + gapY, 90, showMarks);
+
+        ctx.restore();
+        document.getElementById('canvas-mode-label').textContent = 'A4 Paket 1 — 2×3 (2), 3×4 (2), 4×6 (2)';
+
+      } else if (state.printLayout === 'a4_paket_2') {
+        const sheetW = 2480;
+        const sheetH = 3508;
+        printCanvas.width = sheetW;
+        printCanvas.height = sheetH;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, sheetW, sheetH);
+
+        const marginX = 32;
+        const marginY = 36;
+        const gapX = 16;
+        const gapY = 16;
+
+        const contentW = (4 * tile4x6.width) + (2 * tile2x3.width) + (5 * gapX);
+        const safeScale = (sheetW - marginX * 2) / contentW;
+
+        ctx.save();
+        ctx.translate(marginX, marginY);
+        ctx.scale(safeScale, safeScale);
+
+        let leftX = 0;
+        for (let i = 0; i < 4; i++) {
+          drawPlacedTile(ctx, tile4x6, leftX, 0, 0, showMarks);
+          leftX += tile4x6.width + gapX;
+        }
+
+        const row3x4Y = tile4x6.height + gapY;
+        let sub3x4X = 0;
+        for (let i = 0; i < 4; i++) {
+          drawPlacedTile(ctx, tile3x4, sub3x4X, row3x4Y, -90, showMarks);
+          sub3x4X += tile3x4.height + gapX;
+        }
+
+        const rightStartX = leftX;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            const gx = rightStartX + c * (tile2x3.width + gapX);
+            const gy = r * (tile2x3.height + gapY);
+            drawPlacedTile(ctx, tile2x3, gx, gy, 0, showMarks);
+          }
+        }
+
+        ctx.restore();
+        document.getElementById('canvas-mode-label').textContent = 'A4 Paket 2 — 4×6 Atas, 3×4 Bawah Rotasi, 2×3 Kanan 2×2';
+
+      } else {
+        const isLandscape = state.printOrientation === 'landscape';
+        const sheetW = isLandscape ? 1800 : 1200;
+        const sheetH = isLandscape ? 1200 : 1800;
+        printCanvas.width = sheetW;
+        printCanvas.height = sheetH;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, sheetW, sheetH);
+
+        const singleCanvas = document.createElement('canvas');
+        renderPhotoTile(singleCanvas, state.sizeKey, false);
+
+        const photoW = singleCanvas.width;
+        const photoH = singleCanvas.height;
+        const gap = 24;
+        const margin = 48;
+
+        const cols = Math.floor((sheetW - margin * 2 + gap) / (photoW + gap));
+        const rows = Math.floor((sheetH - margin * 2 + gap) / (photoH + gap));
+
+        const totalGridW = cols * photoW + (cols - 1) * gap;
+        const totalGridH = rows * photoH + (rows - 1) * gap;
+        const startX = Math.floor((sheetW - totalGridW) / 2);
+        const startY = Math.floor((sheetH - totalGridH) / 2);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = startX + c * (photoW + gap);
+            const y = startY + r * (photoH + gap);
+            drawPlacedTile(ctx, singleCanvas, x, y, 0, showMarks);
+          }
+        }
+
+        document.getElementById('canvas-mode-label').textContent = `Lembar Cetak 4R (${SIZE_PRESETS[state.sizeKey].label})`;
+      }
+    }
+
+    function refreshActiveView() {
+      if (!state.originalImage) return;
+      const isEditor = state.workspaceMode === 'editor';
+      document.getElementById('editor-canvas').classList.toggle('hidden', !isEditor);
+      document.getElementById('print-area-wrapper').classList.toggle('hidden', isEditor);
+      if (isEditor) renderEditorCanvas();
+      else renderPrintSheet();
+    }
+
+    function setWorkspaceMode(mode) {
+      state.workspaceMode = mode;
+      const isEditor = mode === 'editor';
+
+      document.getElementById('tab-editor').className = isEditor
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-all'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition-all';
+      document.getElementById('tab-print').className = !isEditor
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-all'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition-all';
+
+      document.getElementById('editor-adjustments-bar').classList.toggle('hidden', !isEditor);
+      document.getElementById('guide-toggle-wrapper').classList.toggle('hidden', !isEditor);
+
+      if (isEditor) {
+        document.getElementById('canvas-mode-label').textContent = `Pratinjau Pas Foto (${SIZE_PRESETS[state.sizeKey].label})`;
+      }
+
+      refreshActiveView();
+    }
+
+    function setPrintOrientation(orient) {
+      state.printOrientation = orient;
+      const isLand = orient === 'landscape';
+      document.getElementById('btn-orient-landscape').className = isLand
+        ? 'py-1.5 px-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/10 text-xs font-semibold text-white'
+        : 'py-1.5 px-2.5 rounded-xl border border-studio-700 bg-studio-800 text-xs font-medium text-zinc-300';
+      document.getElementById('btn-orient-portrait').className = !isLand
+        ? 'py-1.5 px-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/10 text-xs font-semibold text-white'
+        : 'py-1.5 px-2.5 rounded-xl border border-studio-700 bg-studio-800 text-xs font-medium text-zinc-300';
+
+      if (state.originalImage && state.workspaceMode === 'print') renderPrintSheet();
+    }
+
+    function updateAdjustment(key, value) {
+      const num = Number(value);
+      state.adjustments[key] = num;
+      if (key === 'tilt') {
+        document.getElementById('tilt-slider').value = num;
+        document.getElementById('tilt-val').textContent = `${num.toFixed(1)}°`;
+      } else {
+        document.getElementById(`${key}-val`).textContent = `${num}%`;
+      }
+      refreshActiveView();
+    }
+
+    function resetPosition() {
+      state.adjustments = { zoom: 100, panX: 0, panY: 0, tilt: 0, brightness: 100, contrast: 100 };
+      ['zoom', 'brightness', 'contrast'].forEach(k => {
+        document.getElementById(`${k}-slider`).value = 100;
+        document.getElementById(`${k}-val`).textContent = '100%';
+      });
+      document.getElementById('tilt-slider').value = 0;
+      document.getElementById('tilt-val').textContent = '0.0°';
+      refreshActiveView();
+    }
+
+    function toggleGuide(checked) {
+      state.showGuide = checked;
+      if (state.originalImage && state.workspaceMode === 'editor') renderEditorCanvas();
+    }
+
+    function toggleCompareMode() {
+      state.compareMode = !state.compareMode;
+      const btn = document.getElementById('btn-compare');
+      btn.textContent = state.compareMode ? 'Tutup Perbandingan' : 'Bandingkan Asli';
+      btn.classList.toggle('bg-blue-600', state.compareMode);
+      renderEditorCanvas();
+    }
+
+    const editorCanvas = document.getElementById('editor-canvas');
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    editorCanvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || !state.originalImage) return;
+      if (state.compareMode) {
+        const rect = editorCanvas.getBoundingClientRect();
+        state.compareSplit = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
+        renderEditorCanvas();
+      } else {
+        state.adjustments.panX += (e.clientX - dragStartX);
+        state.adjustments.panY += (e.clientY - dragStartY);
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        renderEditorCanvas();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    editorCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX;
+        dragStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging || !state.originalImage || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      if (state.compareMode) {
+        const rect = editorCanvas.getBoundingClientRect();
+        state.compareSplit = Math.max(0.05, Math.min(0.95, (touch.clientX - rect.left) / rect.width));
+        renderEditorCanvas();
+      } else {
+        state.adjustments.panX += (touch.clientX - dragStartX);
+        state.adjustments.panY += (touch.clientY - dragStartY);
+        dragStartX = touch.clientX;
+        dragStartY = touch.clientY;
+        renderEditorCanvas();
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    function downloadSinglePhoto(mimeType) {
+      if (!state.originalImage) {
+        showToast('Unggah foto terlebih dahulu.', 'error');
+        return;
+      }
+      const out = document.createElement('canvas');
+      renderPhotoTile(out, state.sizeKey, false);
+      const ext = mimeType === 'image/png' ? 'png' : 'jpg';
+      const link = document.createElement('a');
+      link.download = `PasFoto_Formal_${state.sizeKey}_${Date.now()}.${ext}`;
+      link.href = out.toDataURL(mimeType, 0.96);
+      link.click();
+      showToast(`Pas foto formal ${state.sizeKey} (${ext.toUpperCase()}) diunduh.`, 'success');
+    }
+
+    function downloadPrintSheet() {
+      if (!state.originalImage) {
+        showToast('Unggah foto terlebih dahulu.', 'error');
+        return;
+      }
+      renderPrintSheet();
+      const printCanvas = document.getElementById('print-canvas');
+      const link = document.createElement('a');
+      const layoutTag = state.printLayout === 'a4_paket_1'
+        ? 'A4_Paket1_6lbr'
+        : state.printLayout === 'a4_paket_2'
+          ? 'A4_Paket2_12lbr'
+          : `4R_${state.sizeKey}`;
+      link.download = `Cetak_${layoutTag}_${Date.now()}.jpg`;
+      link.href = printCanvas.toDataURL('image/jpeg', 0.96);
+      link.click();
+      showToast(`Lembar cetak ${layoutTag.replace(/_/g, ' ')} (300 DPI) diunduh.`, 'success');
+    }
+
+    function printDirect() {
+      if (!state.originalImage) {
+        showToast('Unggah foto terlebih dahulu.', 'error');
+        return;
+      }
+      if (state.workspaceMode !== 'print') {
+        setWorkspaceMode('print');
+      } else {
+        renderPrintSheet();
+      }
+      setTimeout(() => window.print(), 150);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initLocalSegmentation();
+      setupPwaInstallAndServiceWorker();
+    });
+  </script>
+</body>
+</html>
+```[cite: 10]
