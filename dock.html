@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuView ID — Pembuka Dokumen Multi-Format</title>
+
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Mammoth.js untuk render DOCX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- SheetJS (XLSX) untuk render XLSX, XLS, CSV -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- JSZip untuk ekstraksi PPTX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- PDF.js untuk render PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    /* Kustomisasi scrollbar halus & gaya dokumen */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Gaya kertas Word (.docx) */
+    .docx-paper {
+      background: #ffffff;
+      color: #1e293b;
+      line-height: 1.65;
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+    }
+    .docx-paper h1 { font-size: 1.75rem; font-weight: 700; margin: 1.25rem 0 0.75rem; color: #0f172a; }
+    .docx-paper h2 { font-size: 1.4rem; font-weight: 600; margin: 1.1rem 0 0.6rem; color: #0f172a; }
+    .docx-paper h3 { font-size: 1.15rem; font-weight: 600; margin: 1rem 0 0.5rem; color: #1e293b; }
+    .docx-paper p { margin-bottom: 0.85rem; }
+    .docx-paper ul, .docx-paper ol { margin: 0.5rem 0 1rem 1.5rem; }
+    .docx-paper ul { list-style-type: disc; }
+    .docx-paper ol { list-style-type: decimal; }
+    .docx-paper li { margin-bottom: 0.35rem; }
+    .docx-paper table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+    .docx-paper th, .docx-paper td {
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    .docx-paper th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+    }
+    .docx-paper img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 0.5rem;
+      margin: 0.75rem 0;
+    }
+    .docx-paper blockquote {
+      border-left: 4px solid #3b82f6;
+      padding-left: 1rem;
+      margin: 1rem 0;
+      color: #475569;
+      background: #f8fafc;
+      padding: 0.65rem 1rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+    }
+
+    /* Gaya tabel Excel / CSV */
+    .excel-grid table {
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+      font-size: 0.85rem;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .excel-grid th, .excel-grid td {
+      border: 1px solid #cbd5e1;
+      padding: 0.45rem 0.7rem;
+      white-space: nowrap;
+      max-width: 360px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .excel-grid tr:first-child td,
+    .excel-grid thead th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      color: #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    .excel-grid tr:hover td {
+      background-color: #eff6ff;
+    }
+
+    /* Gaya slide PPTX 16:9 */
+    .pptx-slide {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-width: 920px;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      color: #0f172a;
+      box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.18);
+      border: 1px solid #e2e8f0;
+      overflow-y: auto;
+    }
+
+    /* Gaya cetak */
+    @media print {
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      header,
+      #tabBar,
+      #toolbar,
+      #dropOverlay,
+      #emptyState,
+      #loadingState,
+      #noticeBanner,
+      #sheetBar,
+      #messageBox,
+      #scrollViewport,
+      #printFrame {
+        display: none !important;
+      }
+
+      #mainContainer,
+      #viewerContainer {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        position: static !important;
+        background: #ffffff !important;
+      }
+
+      #printStage {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col overflow-hidden select-none">
+
+  <!-- Header Utama -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+        <!-- Ikon Dokumen -->
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    <!-- Tombol Buka File & Instal PC -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="btnInstallPc"
+        type="button"
+        title="Instal DocuView ID ke PC / Desktop"
+        class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.99] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer"
+      >
+        <svg class="w-4 h-4 shrink-0 text-brand-600 dark:text-brand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span class="hidden sm:inline">Instal PC</span>
+        <span class="sm:hidden">Instal</span>
+      </button>
+
+      <input
+        type="file"
+        id="fileInput"
+        class="hidden"
+        multiple
+        accept=".docx,.xlsx,.xls,.csv,.pptx,.pdf,.jpg,.jpeg,.png,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/pdf,image/jpeg,image/png"
+      />
+      <button
+        id="btnOpenFile"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Buka File</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bar Tab Dokumen Terbuka (Muncul jika ada file terbuka) -->
+  <div
+    id="tabBar"
+    class="hidden bg-slate-200/70 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 px-2 sm:px-4 pt-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0"
+    role="tablist"
+    aria-label="Daftar dokumen terbuka"
+  ></div>
+
+  <!-- Toolbar Kontrol Dokumen Aktif (Muncul jika ada dokumen aktif) -->
+  <div
+    id="toolbar"
+    class="hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 z-10"
+  >
+    <!-- Kiri: Info & Navigasi Halaman/Slide -->
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <span id="docBadge" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase tracking-wide"></span>
+      <span id="docTitleToolbar" class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 max-w-[160px] sm:max-w-[260px] truncate"></span>
+
+      <!-- Navigasi PDF / PPTX -->
+      <div id="navControls" class="hidden items-center gap-1 ml-1 pl-2 border-l border-slate-200 dark:border-slate-700">
+        <button
+          id="btnPrevPage"
+          type="button"
+          title="Sebelumnya"
+          class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <span id="pageIndicator" class="text-xs font-medium px-1.5 text-slate-600 dark:text-slate-300 tabular-nums">1 / 1</span>
+        <button
+          id="btnNextPage"
+          type="button"
+          title="Berikutnya"
+          class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Kanan: Zoom, Pas Layar, Cetak, Unduh, Layar Penuh, Tutup -->
+    <div class="flex items-center gap-1 sm:gap-1.5">
+      <div id="zoomControls" class="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5">
+        <button
+          id="btnZoomOut"
+          type="button"
+          title="Perkecil"
+          class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
+          </svg>
+        </button>
+        <span id="zoomLabel" class="text-[11px] sm:text-xs font-semibold px-1.5 min-w-[44px] text-center tabular-nums text-slate-700 dark:text-slate-200">100%</span>
+        <button
+          id="btnZoomIn"
+          type="button"
+          title="Perbesar"
+          class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+        <button
+          id="btnFit"
+          type="button"
+          title="Sesuaikan Layar"
+          class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer hidden sm:inline-block"
+        >
+          Pas
+        </button>
+      </div>
+
+      <button
+        id="btnPrint"
+        type="button"
+        title="Cetak Dokumen"
+        class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+      </button>
+
+      <button
+        id="btnDownload"
+        type="button"
+        title="Unduh File Asli"
+        class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+      </button>
+
+      <button
+        id="btnFullscreen"
+        type="button"
+        title="Layar Penuh"
+        class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer hidden sm:inline-flex"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+      </button>
+
+      <button
+        id="btnCloseDoc"
+        type="button"
+        title="Tutup Dokumen"
+        class="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Area Utama (Dropzone Kosong / Viewer Dokumen) -->
+  <main id="mainContainer" class="flex-1 relative overflow-hidden flex flex-col">
+
+    <!-- Overlay Drag & Drop Global -->
+    <div
+      id="dropOverlay"
+      class="hidden fixed inset-0 z-50 bg-brand-600/15 backdrop-blur-xs border-4 border-dashed border-brand-500 flex items-center justify-center p-6 pointer-events-none"
+    >
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-2xl border border-brand-200 dark:border-brand-800 text-center max-w-sm">
+        <div class="w-14 h-14 rounded-2xl bg-brand-50 dark:bg-brand-950 text-brand-600 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-slate-900 dark:text-white">Lepaskan File di Sini</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Mendukung DOCX, XLSX, XLS, CSV, PPTX, PDF, JPG &amp; PNG</p>
+      </div>
+    </div>
+
+    <!-- Tampilan Awal / Dropzone Ketika Belum Ada File -->
+    <div id="emptyState" class="flex-1 overflow-y-auto flex items-center justify-center p-4 sm:p-8">
+      <div
+        id="dropZoneCard"
+        class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 p-6 sm:p-10 text-center transition shadow-sm"
+      >
+        <div class="w-16 h-16 rounded-2xl bg-brand-50 dark:bg-brand-950/70 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+          Tarik &amp; Lepas Dokumen Anda di Sini
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
+          Buka dan pratinjau berbagai format dokumen langsung di peramban secara aman tanpa mengunggah data ke server eksternal.
+        </p>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button
+            id="btnSelectDropzone"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-sm font-medium shadow-sm transition cursor-pointer"
+          >
+            Pilih File dari Perangkat
+          </button>
+        </div>
+
+        <!-- Daftar Format yang Didukung -->
+        <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-left">
+          <div class="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50">
+            <span class="text-[11px] font-bold text-blue-700 dark:text-blue-300 block">WORD</span>
+            <span class="text-[11px] text-slate-600 dark:text-slate-400">.docx</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50">
+            <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block">EXCEL / CSV</span>
+            <span class="text-[11px] text-slate-600 dark:text-slate-400">.xlsx, .xls, .csv</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-100 dark:border-orange-900/50">
+            <span class="text-[11px] font-bold text-orange-700 dark:text-orange-300 block">POWERPOINT</span>
+            <span class="text-[11px] text-slate-600 dark:text-slate-400">.pptx</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50">
+            <span class="text-[11px] font-bold text-rose-700 dark:text-rose-300 block">PDF</span>
+            <span class="text-[11px] text-slate-600 dark:text-slate-400">.pdf</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 col-span-2 sm:col-span-1">
+            <span class="text-[11px] font-bold text-purple-700 dark:text-purple-300 block">GAMBAR</span>
+            <span class="text-[11px] text-slate-600 dark:text-slate-400">.jpg, .jpeg, .png</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indikator Memuat -->
+    <div id="loadingState" class="hidden flex-1 flex-col items-center justify-center p-6">
+      <div class="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mb-3"></div>
+      <p id="loadingText" class="text-sm font-medium text-slate-600 dark:text-slate-300">Memproses dokumen...</p>
+    </div>
+
+    <!-- Container Viewer Dokumen -->
+    <div id="viewerContainer" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-200/70 dark:bg-slate-950">
+      <!-- Peringatan / Fallback jika ada format kompleks -->
+      <div id="noticeBanner" class="hidden bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 px-4 py-2 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2 shrink-0">
+        <span id="noticeText"></span>
+        <button id="btnDismissNotice" type="button" class="text-amber-700 dark:text-amber-300 hover:underline font-medium shrink-0 cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+      <!-- Area Scroll Konten -->
+      <div id="scrollViewport" class="flex-1 overflow-auto p-3 sm:p-6 flex justify-center items-start">
+        <div id="printArea" class="transition-transform duration-150 origin-top"></div>
+      </div>
+
+      <!-- Kontainer Cetak Khusus (Diisi saat proses cetak agar semua halaman PDF/konten siap) -->
+      <div id="printStage" class="hidden" aria-hidden="true"></div>
+
+      <!-- Iframe Tersembunyi Khusus Pencetakan Mandiri -->
+      <iframe id="printFrame" title="Area Cetak Dokumen" style="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0.01;pointer-events:none;" aria-hidden="true"></iframe>
+
+      <!-- Modal Pratinjau Cetak Mandiri (Cadangan jika dialog cetak browser terblokir sandbox) -->
+      <div id="printPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl h-[88vh] flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-600 shrink-0"></span>
+              <h3 class="text-sm font-semibold text-slate-900 dark:text-white truncate">Pratinjau Siap Cetak</h3>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnModalPrintNow" type="button" class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+                Cetak Sekarang (Ctrl+P)
+              </button>
+              <button id="btnModalOpenTab" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium transition cursor-pointer">
+                Buka di Tab Baru
+              </button>
+              <button id="btnClosePrintModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer" title="Tutup">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <iframe id="printModalFrame" title="Pratinjau Cetak" class="flex-1 w-full bg-white border-0"></iframe>
+        </div>
+      </div>
+
+      <!-- Bar Sheet Excel (Muncul hanya untuk file Excel/CSV) -->
+      <div
+        id="sheetBar"
+        class="hidden bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0"
+        role="tablist"
+        aria-label="Daftar lembar kerja Excel"
+      ></div>
+    </div>
+
+    <!-- Modal Instalasi ke PC / Desktop -->
+    <div id="installPcModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Instal DocuView ID di PC</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Gunakan seperti aplikasi desktop mandiri</p>
+            </div>
+          </div>
+          <button id="btnCloseInstallModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer" title="Tutup">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <div class="p-3.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-100 dark:border-brand-900/60 space-y-2">
+            <p class="font-semibold text-slate-900 dark:text-white text-xs">Opsi 1: Unduh Aplikasi Desktop Offline (.html)</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Simpan aplikasi ini ke komputer Anda. Klik dua kali file yang diunduh kapan saja untuk membuka dokumen Word, Excel, PowerPoint, PDF &amp; Gambar tanpa perlu membuka halaman ini lagi.
+            </p>
+            <button
+              id="btnDownloadStandaloneApp"
+              type="button"
+              class="w-full mt-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Unduh Aplikasi PC (DocuView-ID.html)</span>
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+            <p class="font-semibold text-slate-900 dark:text-white text-xs">Opsi 2: Pintasan Aplikasi Chrome / Edge (PWA)</p>
+            <ol class="list-decimal pl-4 text-xs space-y-1 text-slate-600 dark:text-slate-300">
+              <li>Buka file atau halaman aplikasi ini di Google Chrome atau Microsoft Edge.</li>
+              <li>Klik ikon <strong>Instal (layar dengan panah)</strong> di sisi kanan bilah alamat, atau buka menu <strong>⋮ &rarr; Simpan dan bagikan &rarr; Instal halaman sebagai aplikasi</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel Pesan Kesalahan / Notifikasi -->
+    <div id="messageBox" class="hidden fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-2xl shadow-xl p-4 flex items-start gap-3">
+      <div class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p id="messageTitle" class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">Terjadi Kesalahan</p>
+        <p id="messageBody" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words"></p>
+      </div>
+      <button id="btnCloseMessage" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <script>
+    // Konfigurasi worker PDF.js
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    /**
+     * State aplikasi utama: menyimpan daftar dokumen terbuka, id aktif, dan status pan/zoom.
+     */
+    const state = {
+      docs: [], // { id, name, type, ext, file, size, zoom, page, totalPages, pdfDoc, slides, currentSlide, workbook, activeSheet, htmlContent, objectUrl, notice }
+      activeId: null,
+      pan: { x: 0, y: 0, isDragging: false, startX: 0, startY: 0 }
+    };
+
+    // Referensi elemen DOM
+    const els = {
+      btnInstallPc: document.getElementById('btnInstallPc'),
+      installPcModal: document.getElementById('installPcModal'),
+      btnCloseInstallModal: document.getElementById('btnCloseInstallModal'),
+      btnDownloadStandaloneApp: document.getElementById('btnDownloadStandaloneApp'),
+      fileInput: document.getElementById('fileInput'),
+      btnOpenFile: document.getElementById('btnOpenFile'),
+      btnSelectDropzone: document.getElementById('btnSelectDropzone'),
+      dropOverlay: document.getElementById('dropOverlay'),
+      dropZoneCard: document.getElementById('dropZoneCard'),
+      emptyState: document.getElementById('emptyState'),
+      loadingState: document.getElementById('loadingState'),
+      loadingText: document.getElementById('loadingText'),
+      viewerContainer: document.getElementById('viewerContainer'),
+      tabBar: document.getElementById('tabBar'),
+      toolbar: document.getElementById('toolbar'),
+      docBadge: document.getElementById('docBadge'),
+      docTitleToolbar: document.getElementById('docTitleToolbar'),
+      navControls: document.getElementById('navControls'),
+      btnPrevPage: document.getElementById('btnPrevPage'),
+      btnNextPage: document.getElementById('btnNextPage'),
+      pageIndicator: document.getElementById('pageIndicator'),
+      zoomControls: document.getElementById('zoomControls'),
+      btnZoomOut: document.getElementById('btnZoomOut'),
+      btnZoomIn: document.getElementById('btnZoomIn'),
+      zoomLabel: document.getElementById('zoomLabel'),
+      btnFit: document.getElementById('btnFit'),
+      btnPrint: document.getElementById('btnPrint'),
+      btnDownload: document.getElementById('btnDownload'),
+      btnFullscreen: document.getElementById('btnFullscreen'),
+      btnCloseDoc: document.getElementById('btnCloseDoc'),
+      noticeBanner: document.getElementById('noticeBanner'),
+      noticeText: document.getElementById('noticeText'),
+      btnDismissNotice: document.getElementById('btnDismissNotice'),
+      scrollViewport: document.getElementById('scrollViewport'),
+      printArea: document.getElementById('printArea'),
+      printStage: document.getElementById('printStage'),
+      printFrame: document.getElementById('printFrame'),
+      printPreviewModal: document.getElementById('printPreviewModal'),
+      printModalFrame: document.getElementById('printModalFrame'),
+      btnModalPrintNow: document.getElementById('btnModalPrintNow'),
+      btnModalOpenTab: document.getElementById('btnModalOpenTab'),
+      btnClosePrintModal: document.getElementById('btnClosePrintModal'),
+      sheetBar: document.getElementById('sheetBar'),
+      messageBox: document.getElementById('messageBox'),
+      messageTitle: document.getElementById('messageTitle'),
+      messageBody: document.getElementById('messageBody'),
+      btnCloseMessage: document.getElementById('btnCloseMessage'),
+      mainContainer: document.getElementById('mainContainer')
+    };
+
+    let messageTimer = null;
+
+    /**
+     * Menampilkan pesan notifikasi atau error dengan tampilan ramah.
+     */
+    function showMessage(title, body, isError = true) {
+      els.messageTitle.textContent = title;
+      els.messageBody.textContent = body;
+      els.messageBox.classList.remove('hidden');
+      if (messageTimer) clearTimeout(messageTimer);
+      messageTimer = setTimeout(() => {
+        hideMessage();
+      }, 6500);
+    }
+
+    /**
+     * Menyembunyikan kotak pesan notifikasi.
+     */
+    function hideMessage() {
+      els.messageBox.classList.add('hidden');
+    }
+
+    /**
+     * Mengambil objek dokumen yang sedang aktif.
+     */
+    function getActiveDoc() {
+      return state.docs.find((d) => d.id === state.activeId) || null;
+    }
+
+    /**
+     * Mendeteksi jenis dokumen berdasarkan ekstensi atau tipe MIME.
+     */
+    function detectFileType(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext === 'docx') return { type: 'docx', ext };
+      if (['xlsx', 'xls', 'csv'].includes(ext)) return { type: 'excel', ext };
+      if (ext === 'pptx') return { type: 'pptx', ext };
+      if (ext === 'pdf' || file.type === 'application/pdf') return { type: 'pdf', ext: 'pdf' };
+      if (['jpg', 'jpeg', 'png'].includes(ext) || ['image/jpeg', 'image/png'].includes(file.type)) {
+        return { type: 'image', ext: ext || 'png' };
+      }
+      return null;
+    }
+
+    /**
+     * Memproses satu atau beberapa file yang diunggah atau di-drop pengguna.
+     */
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      for (const file of files) {
+        const detected = detectFileType(file);
+        if (!detected) {
+          showMessage(
+            'Format Tidak Didukung',
+            `File "${file.name}" tidak didukung. Gunakan DOCX, XLSX, XLS, CSV, PPTX, PDF, JPG, atau PNG.`
+          );
+          continue;
+        }
+
+        const docId = `doc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        els.emptyState.classList.add('hidden');
+        els.viewerContainer.classList.add('hidden');
+        els.loadingText.textContent = `Membuka "${file.name}"...`;
+        els.loadingState.classList.remove('hidden');
+
+        try {
+          const docObj = {
+            id: docId,
+            name: file.name,
+            type: detected.type,
+            ext: detected.ext,
+            file,
+            size: file.size,
+            zoom: 1,
+            page: 1,
+            totalPages: 1,
+            pdfDoc: null,
+            slides: [],
+            currentSlide: 0,
+            workbook: null,
+            activeSheet: '',
+            htmlContent: '',
+            objectUrl: null,
+            notice: ''
+          };
+
+          if (detected.type === 'docx') {
+            await parseDocx(docObj);
+          } else if (detected.type === 'excel') {
+            await parseExcel(docObj);
+          } else if (detected.type === 'pptx') {
+            await parsePptx(docObj);
+          } else if (detected.type === 'pdf') {
+            await parsePdf(docObj);
+          } else if (detected.type === 'image') {
+            docObj.objectUrl = URL.createObjectURL(file);
+          }
+
+          state.docs.push(docObj);
+          activateDocument(docId);
+        } catch (err) {
+          console.error('Gagal memproses file:', err);
+          showMessage(
+            'Gagal Membuka Dokumen',
+            `Tidak dapat membaca "${file.name}". Pastikan file tidak rusak atau terenkripsi kata sandi.`
+          );
+          if (state.docs.length === 0) {
+            els.emptyState.classList.remove('hidden');
+          } else {
+            els.viewerContainer.classList.remove('hidden');
+          }
+        } finally {
+          els.loadingState.classList.add('hidden');
+        }
+      }
+    }
+
+    /**
+     * Parser dokumen Word (.docx) menggunakan Mammoth.js dengan penyaringan gambar vektor EMF/WMF.
+     */
+    async function parseDocx(docObj) {
+      if (!window.mammoth) throw new Error('Library Mammoth tidak tersedia.');
+      const arrayBuffer = await docObj.file.arrayBuffer();
+      const result = await window.mammoth.convertToHtml(
+        { arrayBuffer },
+        {
+          convertImage: window.mammoth.images.imgElement(async (image) => {
+            const contentType = (image.contentType || '').toLowerCase();
+            if (contentType.includes('emf') || contentType.includes('wmf')) {
+              return { src: '', 'data-unsupported': 'true' };
+            }
+            const buffer = await image.read();
+            const blob = new Blob([buffer], { type: contentType || 'image/png' });
+            return { src: URL.createObjectURL(blob) };
+          })
+        }
+      );
+
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = result.value || '<p class="text-slate-400 italic">(Dokumen kosong)</p>';
+      wrapper.querySelectorAll('img').forEach((img) => {
+        if (img.getAttribute('data-unsupported') === 'true' || !img.getAttribute('src')) {
+          img.remove();
+        }
+      });
+
+      docObj.htmlContent = wrapper.innerHTML;
+      if (result.messages && result.messages.length > 0) {
+        docObj.notice = 'Beberapa elemen pemformatan kompleks Word disesuaikan untuk pratinjau web.';
+      }
+    }
+
+    /**
+     * Parser spreadsheet Excel (.xlsx, .xls, .csv) menggunakan SheetJS.
+     */
+    async function parseExcel(docObj) {
+      if (!window.XLSX) throw new Error('Library SheetJS tidak tersedia.');
+      const arrayBuffer = await docObj.file.arrayBuffer();
+      const workbook = window.XLSX.read(arrayBuffer, { type: 'array' });
+      if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+        throw new Error('Tidak ada lembar kerja ditemukan.');
+      }
+      docObj.workbook = workbook;
+      docObj.activeSheet = workbook.SheetNames[0];
+    }
+
+    /**
+     * Parser presentasi PowerPoint (.pptx) menggunakan JSZip & XML DOMParser.
+     */
+    async function parsePptx(docObj) {
+      if (!window.JSZip) throw new Error('Library JSZip tidak tersedia.');
+      const arrayBuffer = await docObj.file.arrayBuffer();
+      const zip = await window.JSZip.loadAsync(arrayBuffer);
+
+      const slidePaths = Object.keys(zip.files)
+        .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+        .sort((a, b) => {
+          const numA = parseInt(a.match(/slide(\d+)\.xml/i)[1], 10);
+          const numB = parseInt(b.match(/slide(\d+)\.xml/i)[1], 10);
+          return numA - numB;
+        });
+
+      if (slidePaths.length === 0) {
+        throw new Error('Tidak ada slide yang ditemukan dalam file PPTX.');
+      }
+
+      const parser = new DOMParser();
+      const slides = [];
+
+      for (let i = 0; i < slidePaths.length; i++) {
+        const xmlStr = await zip.files[slidePaths[i]].async('string');
+        const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+        const paragraphs = Array.from(xmlDoc.getElementsByTagName('a:p'));
+        const lines = [];
+
+        for (const p of paragraphs) {
+          const texts = Array.from(p.getElementsByTagName('a:t')).map((t) => t.textContent || '');
+          const combined = texts.join('').trim();
+          if (combined) lines.push(combined);
+        }
+
+        slides.push({
+          number: i + 1,
+          title: lines[0] || `Slide ${i + 1}`,
+          bullets: lines.slice(1)
+        });
+      }
+
+      docObj.slides = slides;
+      docObj.currentSlide = 0;
+      docObj.notice = 'Pratinjau teks & struktur slide PPTX. Animasi kompleks disederhanakan.';
+    }
+
+    /**
+     * Parser dokumen PDF (.pdf) menggunakan PDF.js.
+     */
+    async function parsePdf(docObj) {
+      if (!window.pdfjsLib) throw new Error('Library PDF.js tidak tersedia.');
+      const arrayBuffer = await docObj.file.arrayBuffer();
+      const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdfDoc = await loadingTask.promise;
+      docObj.pdfDoc = pdfDoc;
+      docObj.totalPages = pdfDoc.numPages;
+      docObj.page = 1;
+    }
+
+    /**
+     * Mengaktifkan dokumen tertentu dan memperbarui seluruh UI.
+     */
+    async function activateDocument(docId) {
+      state.activeId = docId;
+      state.pan = { x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+      const doc = getActiveDoc();
+
+      renderTabs();
+
+      if (!doc) {
+        els.tabBar.classList.add('hidden');
+        els.toolbar.classList.add('hidden');
+        els.viewerContainer.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+      els.tabBar.classList.remove('hidden');
+      els.toolbar.classList.remove('hidden');
+      els.viewerContainer.classList.remove('hidden');
+
+      if (doc.notice) {
+        els.noticeText.textContent = doc.notice;
+        els.noticeBanner.classList.remove('hidden');
+      } else {
+        els.noticeBanner.classList.add('hidden');
+      }
+
+      updateToolbar(doc);
+      await renderActiveDocument(doc);
+    }
+
+    /**
+     * Merender daftar tab dokumen yang sedang terbuka.
+     */
+    function renderTabs() {
+      els.tabBar.innerHTML = '';
+      if (state.docs.length === 0) return;
+
+      const badgeColors = {
+        docx: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+        excel: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+        pptx: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+        pdf: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+        image: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300'
+      };
+
+      for (const doc of state.docs) {
+        const isActive = doc.id === state.activeId;
+        const tab = document.createElement('div');
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', String(isActive));
+        tab.className = `group flex items-center gap-2 px-3 py-1.5 rounded-t-xl text-xs font-medium cursor-pointer border-t border-x transition max-w-[210px] shrink-0 ${
+          isActive
+            ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white shadow-xs'
+            : 'bg-slate-100/70 dark:bg-slate-800/50 border-transparent text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800'
+        }`;
+
+        const extSpan = document.createElement('span');
+        extSpan.className = `px-1.5 py-0.2 rounded text-[10px] font-bold uppercase ${badgeColors[doc.type] || ''}`;
+        extSpan.textContent = doc.ext;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'truncate flex-1';
+        nameSpan.textContent = doc.name;
+        nameSpan.title = doc.name;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.title = 'Tutup tab';
+        closeBtn.className = 'p-0.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition';
+        closeBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeDocument(doc.id);
+        });
+
+        tab.addEventListener('click', () => activateDocument(doc.id));
+        tab.appendChild(extSpan);
+        tab.appendChild(nameSpan);
+        tab.appendChild(closeBtn);
+        els.tabBar.appendChild(tab);
+      }
+    }
+
+    /**
+     * Memperbarui tombol navigasi, label halaman, dan status zoom pada toolbar.
+     */
+    function updateToolbar(doc) {
+      const badgeStyles = {
+        docx: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+        excel: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+        pptx: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+        pdf: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+        image: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300'
+      };
+
+      els.docBadge.className = `px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase tracking-wide ${badgeStyles[doc.type] || ''}`;
+      els.docBadge.textContent = doc.ext;
+      els.docTitleToolbar.textContent = doc.name;
+      els.docTitleToolbar.title = doc.name;
+      els.zoomLabel.textContent = `${Math.round(doc.zoom * 100)}%`;
+
+      if (doc.type === 'pdf') {
+        els.navControls.classList.remove('hidden');
+        els.navControls.classList.add('flex');
+        els.pageIndicator.textContent = `${doc.page} / ${doc.totalPages}`;
+        els.btnPrevPage.disabled = doc.page <= 1;
+        els.btnNextPage.disabled = doc.page >= doc.totalPages;
+      } else if (doc.type === 'pptx') {
+        els.navControls.classList.remove('hidden');
+        els.navControls.classList.add('flex');
+        els.pageIndicator.textContent = `Slide ${doc.currentSlide + 1} / ${doc.slides.length}`;
+        els.btnPrevPage.disabled = doc.currentSlide <= 0;
+        els.btnNextPage.disabled = doc.currentSlide >= doc.slides.length - 1;
+      } else {
+        els.navControls.classList.add('hidden');
+        els.navControls.classList.remove('flex');
+      }
+    }
+
+    /**
+     * Menerapkan skala zoom dan translasi pan pada area konten.
+     */
+    function applyTransform(doc) {
+      els.zoomLabel.textContent = `${Math.round(doc.zoom * 100)}%`;
+      if (doc.type === 'image') {
+        els.printArea.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${doc.zoom})`;
+      } else {
+        els.printArea.style.transform = `scale(${doc.zoom})`;
+      }
+    }
+
+    /**
+     * Merender konten utama dokumen aktif sesuai formatnya.
+     */
+    async function renderActiveDocument(doc) {
+      els.printArea.innerHTML = '';
+      els.sheetBar.classList.add('hidden');
+      els.sheetBar.innerHTML = '';
+      els.scrollViewport.scrollTop = 0;
+      els.scrollViewport.scrollLeft = 0;
+      applyTransform(doc);
+
+      if (doc.type === 'docx') {
+        const paper = document.createElement('div');
+        paper.className = 'docx-paper w-full max-w-[820px] min-h-[70vh] rounded-2xl p-6 sm:p-12 text-sm sm:text-base';
+        paper.innerHTML = doc.htmlContent;
+        els.printArea.appendChild(paper);
+      } else if (doc.type === 'excel') {
+        renderExcelSheet(doc);
+        renderSheetTabs(doc);
+      } else if (doc.type === 'pptx') {
+        renderPptxSlide(doc);
+      } else if (doc.type === 'pdf') {
+        await renderPdfPage(doc);
+      } else if (doc.type === 'image') {
+        const imgWrapper = document.createElement('div');
+        imgWrapper.className = 'bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800';
+        const img = document.createElement('img');
+        img.src = doc.objectUrl;
+        img.alt = doc.name;
+        img.className = 'max-w-full max-h-[78vh] w-auto h-auto rounded-xl object-contain block';
+        img.draggable = false;
+        imgWrapper.appendChild(img);
+        els.printArea.appendChild(imgWrapper);
+      }
+    }
+
+    /**
+     * Merender lembar kerja Excel/CSV yang sedang aktif.
+     */
+    function renderExcelSheet(doc) {
+      els.printArea.innerHTML = '';
+      const sheet = doc.workbook.Sheets[doc.activeSheet];
+      const htmlTable = window.XLSX.utils.sheet_to_html(sheet, { editable: false });
+      const gridContainer = document.createElement('div');
+      gridContainer.className = 'excel-grid rounded-2xl overflow-hidden shadow-md border border-slate-300 dark:border-slate-700 bg-white';
+      gridContainer.innerHTML = htmlTable;
+      els.printArea.appendChild(gridContainer);
+    }
+
+    /**
+     * Merender bar tab sheet di bagian bawah untuk file Excel.
+     */
+    function renderSheetTabs(doc) {
+      if (!doc.workbook || doc.workbook.SheetNames.length <= 1) {
+        els.sheetBar.classList.add('hidden');
+        return;
+      }
+      els.sheetBar.classList.remove('hidden');
+      els.sheetBar.innerHTML = '';
+
+      doc.workbook.SheetNames.forEach((sheetName) => {
+        const isCurrent = sheetName === doc.activeSheet;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = sheetName;
+        btn.className = `px-3 py-1 rounded-lg text-xs font-medium transition shrink-0 cursor-pointer ${
+          isCurrent
+            ? 'bg-emerald-600 text-white shadow-xs'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }`;
+        btn.addEventListener('click', () => {
+          doc.activeSheet = sheetName;
+          renderExcelSheet(doc);
+          renderSheetTabs(doc);
+        });
+        els.sheetBar.appendChild(btn);
+      });
+    }
+
+    /**
+     * Merender slide PowerPoint (.pptx) pada indeks saat ini.
+     */
+    function renderPptxSlide(doc) {
+      els.printArea.innerHTML = '';
+      const slide = doc.slides[doc.currentSlide];
+      if (!slide) return;
+
+      const card = document.createElement('div');
+      card.className = 'pptx-slide rounded-2xl p-6 sm:p-12 flex flex-col justify-between';
+
+      const header = document.createElement('div');
+      const badge = document.createElement('span');
+      badge.className = 'inline-block px-2.5 py-0.5 rounded-lg bg-orange-100 text-orange-700 text-xs font-semibold mb-3';
+      badge.textContent = `Slide ${slide.number} dari ${doc.slides.length}`;
+
+      const title = document.createElement('h2');
+      title.className = 'text-xl sm:text-3xl font-bold text-slate-900 leading-snug';
+      title.textContent = slide.title;
+
+      header.appendChild(badge);
+      header.appendChild(title);
+
+      const body = document.createElement('div');
+      body.className = 'mt-4 flex-1';
+      if (slide.bullets.length > 0) {
+        const ul = document.createElement('ul');
+        ul.className = 'space-y-2.5 text-sm sm:text-lg text-slate-700 list-disc pl-6';
+        slide.bullets.forEach((line) => {
+          const li = document.createElement('li');
+          li.textContent = line;
+          ul.appendChild(li);
+        });
+        body.appendChild(ul);
+      } else {
+        const emptyNote = document.createElement('p');
+        emptyNote.className = 'text-sm text-slate-400 italic';
+        emptyNote.textContent = '(Tidak ada teks tambahan pada slide ini)';
+        body.appendChild(emptyNote);
+      }
+
+      card.appendChild(header);
+      card.appendChild(body);
+      els.printArea.appendChild(card);
+    }
+
+    /**
+     * Merender halaman tertentu dari dokumen PDF ke elemen canvas beresolusi tajam.
+     */
+    async function renderPdfPage(doc) {
+      els.printArea.innerHTML = '';
+      const page = await doc.pdfDoc.getPage(doc.page);
+      const scale = Math.min(window.devicePixelRatio || 1.5, 2) * 1.35;
+      const viewport = page.getViewport({ scale });
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 dark:border-slate-800';
+
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.width = `${Math.round(viewport.width / (scale / 1.35))}px`;
+      canvas.style.height = `${Math.round(viewport.height / (scale / 1.35))}px`;
+      canvas.style.maxWidth = '100%';
+      canvas.style.height = 'auto';
+      canvas.style.display = 'block';
+
+      wrapper.appendChild(canvas);
+      els.printArea.appendChild(wrapper);
+
+      await page.render({ canvasContext: context, viewport }).promise;
+    }
+
+    /**
+     * Menutup tab dokumen dan membersihkan memori ObjectURL.
+     */
+    function closeDocument(docId) {
+      const idx = state.docs.findIndex((d) => d.id === docId);
+      if (idx === -1) return;
+      const [removed] = state.docs.splice(idx, 1);
+      if (removed && removed.objectUrl) {
+        URL.revokeObjectURL(removed.objectUrl);
+      }
+
+      if (state.activeId === docId) {
+        const nextDoc = state.docs[idx] || state.docs[idx - 1] || null;
+        activateDocument(nextDoc ? nextDoc.id : null);
+      } else {
+        renderTabs();
+      }
+    }
+
+    /**
+     * Menghasilkan dokumen HTML mandiri lengkap untuk dicetak (semua halaman PDF, seluruh tabel Excel, slide PPTX, DOCX, atau gambar).
+     */
+    async function generateStandalonePrintHtml(doc) {
+      let bodyMarkup = '';
+
+      if (doc.type === 'pdf' && doc.pdfDoc) {
+        const pagesHtml = [];
+        for (let p = 1; p <= doc.totalPages; p++) {
+          const page = await doc.pdfDoc.getPage(p);
+          const viewport = page.getViewport({ scale: 1.8 });
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const dataUrl = canvas.toDataURL('image/png');
+          pagesHtml.push(
+            `<div class="pdf-page"><img src="${dataUrl}" alt="Halaman ${p}" /></div>`
+          );
+        }
+        bodyMarkup = pagesHtml.join('\n');
+      } else if (doc.type === 'docx') {
+        bodyMarkup = `<div class="docx-paper">${doc.htmlContent}</div>`;
+      } else if (doc.type === 'excel' && doc.workbook) {
+        const sheet = doc.workbook.Sheets[doc.activeSheet];
+        const tableHtml = window.XLSX.utils.sheet_to_html(sheet, { editable: false });
+        bodyMarkup = `<h2 class="sheet-title">${escapeHtml(doc.name)} — ${escapeHtml(doc.activeSheet)}</h2><div class="excel-grid">${tableHtml}</div>`;
+      } else if (doc.type === 'pptx') {
+        bodyMarkup = doc.slides
+          .map(
+            (s) => `
+            <div class="pptx-slide">
+              <div class="slide-badge">Slide ${s.number} / ${doc.slides.length}</div>
+              <h2>${escapeHtml(s.title)}</h2>
+              ${
+                s.bullets.length
+                  ? `<ul>${s.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
+                  : '<p class="muted">(Tidak ada teks tambahan)</p>'
+              }
+            </div>`
+          )
+          .join('\n');
+      } else if (doc.type === 'image' && doc.objectUrl) {
+        bodyMarkup = `<div class="image-wrap"><img src="${doc.objectUrl}" alt="${escapeHtml(doc.name)}" /></div>`;
+      }
+
+      return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cetak — ${escapeHtml(doc.name)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #ffffff;
+      color: #0f172a;
+      line-height: 1.55;
+    }
+    .docx-paper { max-width: 800px; margin: 0 auto; }
+    .docx-paper h1 { font-size: 22px; margin: 14px 0 8px; }
+    .docx-paper h2 { font-size: 18px; margin: 12px 0 6px; }
+    .docx-paper p { margin: 0 0 10px; }
+    .docx-paper table, .excel-grid table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+    .docx-paper th, .docx-paper td, .excel-grid th, .excel-grid td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .docx-paper th, .excel-grid tr:first-child td {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    .docx-paper img, .image-wrap img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 8px auto;
+    }
+    .pdf-page {
+      page-break-after: always;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .pdf-page:last-child { page-break-after: auto; }
+    .pdf-page img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .pptx-slide {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 18px;
+      page-break-inside: avoid;
+    }
+    .slide-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #c2410c;
+      margin-bottom: 8px;
+    }
+    .sheet-title { font-size: 15px; margin-bottom: 8px; }
+    .muted { color: #64748b; font-style: italic; }
+    @media print {
+      body { padding: 0; }
+      @page { margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+${bodyMarkup}
+</body>
+</html>`;
+    }
+
+    /**
+     * Mengonversi seluruh src gambar (termasuk blob: URL) menjadi Data URL agar valid di luar konteks dokumen asal.
+     */
+    async function inlineImagesAsDataUrls(htmlString) {
+      const parser = new DOMParser();
+      const parsed = parser.parseFromString(htmlString, 'text/html');
+      const imgs = Array.from(parsed.querySelectorAll('img'));
+
+      await Promise.all(
+        imgs.map(async (img) => {
+          const src = img.getAttribute('src');
+          if (!src || src.startsWith('data:')) return;
+          try {
+            const resp = await fetch(src);
+            const blob = await resp.blob();
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            img.setAttribute('src', String(dataUrl));
+          } catch (_) {
+            img.remove();
+          }
+        })
+      );
+
+      return '<!DOCTYPE html>\n' + parsed.documentElement.outerHTML;
+    }
+
+    /**
+     * Mengisi #printStage sebagai fallback cetak di halaman utama.
+     */
+    async function buildPrintStage(doc) {
+      const fullHtml = await generateStandalonePrintHtml(doc);
+      const parsed = new DOMParser().parseFromString(fullHtml, 'text/html');
+      els.printStage.innerHTML = parsed.body.innerHTML;
+    }
+
+    /**
+     * Escape karakter HTML untuk keamanan rendering teks.
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Menyiapkan dan menjalankan pencetakan dokumen aktif.
+     * Menangani pembatasan sandbox iframe pratinjau agar tombol cetak selalu merespons.
+     */
+    let isPreparingPrint = false;
+    let lastPreparedPrintHtml = '';
+
+    async function triggerPrintDocument() {
+      const doc = getActiveDoc();
+      if (!doc) {
+        showMessage('Tidak Ada Dokumen', 'Silakan buka dokumen terlebih dahulu sebelum mencetak.');
+        return;
+      }
+      if (isPreparingPrint) return;
+
+      isPreparingPrint = true;
+      const prevLoadingText = els.loadingText.textContent;
+      els.loadingText.textContent = `Menyiapkan "${doc.name}" untuk dicetak...`;
+      els.loadingState.classList.remove('hidden');
+
+      try {
+        const rawPrintHtml = await generateStandalonePrintHtml(doc);
+        const printHtml = await inlineImagesAsDataUrls(rawPrintHtml);
+        lastPreparedPrintHtml = printHtml;
+
+        els.loadingState.classList.add('hidden');
+        els.loadingText.textContent = prevLoadingText;
+
+        // Coba langsung buka jendela/tab baru siap cetak (paling andal di dalam sandbox iframe)
+        const autoPrintScript = `<script>window.addEventListener('load',function(){setTimeout(function(){try{window.focus();window.print();}catch(e){}},250);});<\/script>`;
+        const popupHtml = printHtml.replace('</body>', `${autoPrintScript}</body>`);
+        const blob = new Blob([popupHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const printWin = window.open(blobUrl, '_blank');
+
+        if (printWin) {
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+          return;
+        }
+
+        // Jika pop-up diblokir, tampilkan Modal Pratinjau Cetak & coba cetak via iframe/window
+        URL.revokeObjectURL(blobUrl);
+        openPrintPreviewModal(printHtml);
+
+        try {
+          const modalWin = els.printModalFrame.contentWindow;
+          if (modalWin) {
+            setTimeout(() => {
+              try {
+                modalWin.focus();
+                modalWin.print();
+              } catch (_) {
+                try { window.print(); } catch (__) {}
+              }
+            }, 300);
+          }
+        } catch (_) {
+          try { window.print(); } catch (__) {}
+        }
+      } catch (err) {
+        console.error('Gagal menyiapkan cetak:', err);
+        showMessage(
+          'Gagal Menyiapkan Cetak',
+          `Terjadi kendala saat menyiapkan dokumen: ${err.message || 'Silakan unduh file untuk mencetak.'}`
+        );
+      } finally {
+        els.loadingState.classList.add('hidden');
+        els.loadingText.textContent = prevLoadingText;
+        isPreparingPrint = false;
+      }
+    }
+
+    /**
+     * Membuka modal pratinjau cetak internal beserta tombol cetak langsung.
+     */
+    function openPrintPreviewModal(printHtml) {
+      els.printModalFrame.srcdoc = printHtml;
+      els.printPreviewModal.classList.remove('hidden');
+    }
+
+    function closePrintPreviewModal() {
+      els.printPreviewModal.classList.add('hidden');
+      els.printModalFrame.srcdoc = '';
+    }
+
+    // --- Event Listeners ---
+
+    // Manajemen Instalasi PC / PWA
+    let deferredInstallPrompt = null;
+
+    (function registerDynamicPwaManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><path d="M168 128h128l88 88v168a32 32 0 0 1-32 32H168a32 32 0 0 1-32-32V160a32 32 0 0 1 32-32z" fill="none" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/><path d="M208 264h96M208 328h96" stroke="#ffffff" stroke-width="28" stroke-linecap="round"/></svg>`;
+        const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+        const manifest = {
+          name: 'DocuView ID — Pembuka Dokumen Multi-Format',
+          short_name: 'DocuView ID',
+          description: 'Pembuka dokumen Word, Excel, PowerPoint, PDF & Gambar langsung di PC.',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#2563eb',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(link);
+      } catch (_) {}
+    })();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      els.installPcModal.classList.add('hidden');
+      showMessage('Berhasil Diinstal', 'DocuView ID telah terinstal di PC Anda.', false);
+    });
+
+    els.btnInstallPc.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            return;
+          }
+        } catch (_) {}
+      }
+      els.installPcModal.classList.remove('hidden');
+    });
+
+    els.btnCloseInstallModal.addEventListener('click', () => {
+      els.installPcModal.classList.add('hidden');
+    });
+
+    els.installPcModal.addEventListener('click', (e) => {
+      if (e.target === els.installPcModal) {
+        els.installPcModal.classList.add('hidden');
+      }
+    });
+
+    els.btnDownloadStandaloneApp.addEventListener('click', () => {
+      try {
+        const clone = document.documentElement.cloneNode(true);
+        const clonedInstallModal = clone.querySelector('#installPcModal');
+        if (clonedInstallModal) clonedInstallModal.classList.add('hidden');
+        const clonedPrintModal = clone.querySelector('#printPreviewModal');
+        if (clonedPrintModal) clonedPrintModal.classList.add('hidden');
+        const clonedMsg = clone.querySelector('#messageBox');
+        if (clonedMsg) clonedMsg.classList.add('hidden');
+
+        const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'DocuView-ID.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        els.installPcModal.classList.add('hidden');
+        showMessage('Unduhan Dimulai', 'File "DocuView-ID.html" telah disimpan. Klik 2x file tersebut di PC untuk menjalankannya.', false);
+      } catch (err) {
+        showMessage('Gagal Mengunduh', 'Tidak dapat membuat paket aplikasi PC.');
+      }
+    });
+
+    els.btnOpenFile.addEventListener('click', () => els.fileInput.click());
+    els.btnSelectDropzone.addEventListener('click', () => els.fileInput.click());
+    els.fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    // Drag & Drop pada seluruh jendela
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      els.dropOverlay.classList.remove('hidden');
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) {
+        els.dropOverlay.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      els.dropOverlay.classList.add('hidden');
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    // Kontrol Zoom & Pas Layar
+    els.btnZoomIn.addEventListener('click', () => {
+      const doc = getActiveDoc();
+      if (!doc) return;
+      doc.zoom = Math.min(2.5, Number((doc.zoom + 0.15).toFixed(2)));
+      applyTransform(doc);
+    });
+
+    els.btnZoomOut.addEventListener('click', () => {
+      const doc = getActiveDoc();
+      if (!doc) return;
+      doc.zoom = Math.max(0.4, Number((doc.zoom - 0.15).toFixed(2)));
+      applyTransform(doc);
+    });
+
+    els.btnFit.addEventListener('click', () => {
+      const doc = getActiveDoc();
+      if (!doc) return;
+      doc.zoom = 1;
+      state.pan.x = 0;
+      state.pan.y = 0;
+      applyTransform(doc);
+    });
+
+    // Navigasi Halaman PDF / Slide PPTX
+    els.btnPrevPage.addEventListener('click', async () => {
+      const doc = getActiveDoc();
+      if (!doc) return;
+      if (doc.type === 'pdf' && doc.page > 1) {
+        doc.page--;
+        updateToolbar(doc);
+        await renderPdfPage(doc);
+      } else if (doc.type === 'pptx' && doc.currentSlide > 0) {
+        doc.currentSlide--;
+        updateToolbar(doc);
+        renderPptxSlide(doc);
+      }
+    });
+
+    els.btnNextPage.addEventListener('click', async () => {
+      const doc = getActiveDoc();
+      if (!doc) return;
+      if (doc.type === 'pdf' && doc.page < doc.totalPages) {
+        doc.page++;
+        updateToolbar(doc);
+        await renderPdfPage(doc);
+      } else if (doc.type === 'pptx' && doc.currentSlide < doc.slides.length - 1) {
+        doc.currentSlide++;
+        updateToolbar(doc);
+        renderPptxSlide(doc);
+      }
+    });
+
+    // Cetak, Unduh, Layar Penuh, Tutup
+    els.btnPrint.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerPrintDocument();
+    });
+
+    els.btnModalPrintNow.addEventListener('click', async () => {
+      const doc = getActiveDoc();
+      try {
+        const modalWin = els.printModalFrame.contentWindow;
+        if (modalWin) {
+          modalWin.focus();
+          modalWin.print();
+          return;
+        }
+      } catch (_) {}
+
+      if (doc) {
+        await buildPrintStage(doc);
+        els.printStage.classList.remove('hidden');
+        els.printStage.setAttribute('aria-hidden', 'false');
+        window.focus();
+        window.print();
+      }
+    });
+
+    els.btnModalOpenTab.addEventListener('click', () => {
+      if (!lastPreparedPrintHtml) return;
+      const autoPrintScript = `<script>window.addEventListener('load',function(){setTimeout(function(){window.focus();window.print();},200);});<\/script>`;
+      const blob = new Blob([lastPreparedPrintHtml.replace('</body>', `${autoPrintScript}</body>`)], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    });
+
+    els.btnClosePrintModal.addEventListener('click', closePrintPreviewModal);
+
+    window.addEventListener('afterprint', () => {
+      els.printStage.classList.add('hidden');
+      els.printStage.setAttribute('aria-hidden', 'true');
+      els.printStage.innerHTML = '';
+    });
+
+    els.btnDownload.addEventListener('click', () => {
+      const doc = getActiveDoc();
+      if (!doc || !doc.file) return;
+      const url = URL.createObjectURL(doc.file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = doc.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    els.btnFullscreen.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (_) {
+        showMessage('Layar Penuh', 'Mode layar penuh tidak didukung pada konteks pratinjau ini.', false);
+      }
+    });
+
+    els.btnCloseDoc.addEventListener('click', () => {
+      const doc = getActiveDoc();
+      if (doc) closeDocument(doc.id);
+    });
+
+    els.btnDismissNotice.addEventListener('click', () => {
+      els.noticeBanner.classList.add('hidden');
+    });
+
+    els.btnCloseMessage.addEventListener('click', hideMessage);
+
+    // Dukungan geser (pan) gambar saat di-zoom
+    els.scrollViewport.addEventListener('mousedown', (e) => {
+      const doc = getActiveDoc();
+      if (!doc || doc.type !== 'image' || doc.zoom <= 1) return;
+      state.pan.isDragging = true;
+      state.pan.startX = e.clientX - state.pan.x;
+      state.pan.startY = e.clientY - state.pan.y;
+      els.scrollViewport.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!state.pan.isDragging) return;
+      const doc = getActiveDoc();
+      if (!doc) return;
+      state.pan.x = e.clientX - state.pan.startX;
+      state.pan.y = e.clientY - state.pan.startY;
+      applyTransform(doc);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (state.pan.isDragging) {
+        state.pan.isDragging = false;
+        els.scrollViewport.style.cursor = '';
+      }
+    });
+
+    // Dukungan navigasi keyboard (Panah Kiri/Kanan)
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      const doc = getActiveDoc();
+      if (!doc) return;
+      if (e.key === 'ArrowLeft') {
+        els.btnPrevPage.click();
+      } else if (e.key === 'ArrowRight') {
+        els.btnNextPage.click();
+      }
+    });
+  </script>
+</body>
+</html>
