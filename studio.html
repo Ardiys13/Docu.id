@@ -52,6 +52,35 @@ button,input,select{font:inherit}button{cursor:pointer;border:1px solid #344a65;
 </aside>
 </div><div class="footer">Ardi’s Studio Pro AI • Prototipe browser • Foto tetap di perangkat Anda</div>
 </div>
+<script id="uploadFallbackScript">
+/* Upload preview fallback: keeps photo loading available even if the AI CDN module fails. */
+(function(){
+ const input=document.getElementById('file'),canvas=document.getElementById('originalCanvas');
+ if(!input||!canvas)return;
+ input.addEventListener('change',function(){
+  const picked=input.files&&input.files[0]; if(!picked)return;
+  if(!picked.type.startsWith('image/')&&!/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(picked.name)){return;}
+  const url=URL.createObjectURL(picked),img=new Image();
+  img.onload=function(){
+   try{
+    const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    canvas.hidden=false;canvas.style.display='block';
+    const empty=document.getElementById('emptyOriginal');if(empty)empty.hidden=true;
+    const meta=document.getElementById('originalMeta');if(meta)meta.textContent=canvas.width+' × '+canvas.height+' px';
+    const dims=document.getElementById('dims');if(dims)dims.textContent=img.naturalWidth+' × '+img.naturalHeight+' px';
+    const status=document.getElementById('statusText');if(status)status.textContent='Foto berhasil dimuat untuk pratinjau. Jika tombol AI tidak aktif, muat ulang setelah koneksi CDN tersedia.';
+    const process=document.getElementById('process');if(process)process.disabled=false;
+   }catch(err){console.error('Upload fallback failed:',err);const status=document.getElementById('statusText');if(status)status.textContent='Gagal menampilkan foto: '+err.message;}
+   URL.revokeObjectURL(url);
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);const status=document.getElementById('statusText');if(status)status.textContent='Browser tidak bisa membaca gambar ini. Coba simpan ulang sebagai JPG atau PNG.';};
+  img.src=url;
+ });
+})();
+</script>
 <script type="module">
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
 env.allowLocalModels = false;
