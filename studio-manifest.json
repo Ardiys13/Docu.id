@@ -1,0 +1,17 @@
+{
+  "id": "./studio.html",
+  "name": "Ardi's Studio Pro AI",
+  "short_name": "Ardi Studio AI",
+  "description": "Edit foto formal, hapus background, dan ganti background langsung di browser.",
+  "lang": "id-ID",
+  "start_url": "./studio.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "categories": ["photo", "utilities"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
