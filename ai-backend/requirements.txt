@@ -1,0 +1,8 @@
+gradio==5.23.0
+spaces
+torch
+diffusers
+transformers
+accelerate
+safetensors
+Pillow
