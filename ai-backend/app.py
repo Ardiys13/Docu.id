@@ -1,4 +1,3 @@
-import os
 import gradio as gr
 import spaces
 import torch
@@ -7,15 +6,14 @@ from diffusers import StableDiffusionInstructPix2PixPipeline
 
 MODEL_ID = "timbrooks/instruct-pix2pix"
 
-# Model dimuat sekali saat Space start. ZeroGPU Spaces mengalokasikan GPU
-# saat fungsi berdekorator @spaces.GPU dipanggil.
+# ZeroGPU: load weights on CPU at startup. Move the pipeline to CUDA only
+# while a function decorated with @spaces.GPU is running.
 pipe = StableDiffusionInstructPix2PixPipeline.from_pretrained(
     MODEL_ID,
     torch_dtype=torch.float16,
     safety_checker=None,
     requires_safety_checker=False,
 )
-pipe.to("cuda")
 pipe.set_progress_bar_config(disable=True)
 
 CLOTHING = {
@@ -28,80 +26,107 @@ CLOTHING = {
 POSE = {
     "Pertahankan pose asli": "Keep the original body pose and camera angle.",
     "Pose pas foto tegap": (
-        "Make the person pose for a professional formal ID portrait: torso facing straight toward the camera, "
-        "back upright, shoulders level and symmetrical, neck straight, head upright (not tilted), chin neutral, "
-        "face looking directly at the camera. Keep natural body proportions."
+        "Create a formal front-facing ID-photo pose. Align the torso squarely toward the camera, "
+        "make the left and right shoulders level, keep the back and neck upright, remove head tilt, "
+        "keep the chin neutral, and make the eyes look directly into the camera. "
+        "Reconstruct clothing and visible upper-body areas naturally where needed. "
+        "Do not preserve a tilted shoulder line or three-quarter body angle from the source. "
+        "Keep realistic anatomy and natural body proportions."
     ),
 }
 
 BACKGROUNDS = {
-    "Merah": "a clean, perfectly solid red studio background",
-    "Biru": "a clean, perfectly solid blue studio background",
-    "Putih": "a clean, perfectly solid white studio background",
-    "Abu-abu": "a clean, perfectly solid light gray studio background",
+    "Merah": "a perfectly solid studio red background",
+    "Biru": "a perfectly solid studio blue background",
+    "Putih": "a perfectly solid studio white background",
+    "Abu-abu": "a perfectly solid light gray studio background",
 }
+
 
 def resize_for_model(image: Image.Image, max_side: int = 768) -> Image.Image:
     image = image.convert("RGB")
     image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-    # Diffusion models work best with dimensions divisible by 8.
-    w = max(256, (image.width // 8) * 8)
-    h = max(256, (image.height // 8) * 8)
-    return image.resize((w, h), Image.Resampling.LANCZOS)
+    width = max(256, (image.width // 8) * 8)
+    height = max(256, (image.height // 8) * 8)
+    return image.resize((width, height), Image.Resampling.LANCZOS)
 
-@spaces.GPU
+
+@spaces.GPU(duration=60)
 def make_formal_photo(image, clothing, pose, background, extra_notes):
     if image is None:
         raise gr.Error("Unggah foto terlebih dahulu.")
+
     source = resize_for_model(image)
     prompt = (
-        "Edit this exact photograph into a realistic professional studio ID portrait. "
-        "Preserve the same person's identity, facial geometry, eye shape, nose, lips, ears, skin tone, "
-        "natural skin texture, hairline and hairstyle as closely as possible. Keep the person recognizable. "
+        "Carefully edit this photograph into a realistic professional formal identity portrait. "
+        "Preserve the same person's identity and recognizable facial features: face shape, eyes, nose, "
+        "lips, ears, jawline, skin tone, natural skin texture, hairline and hairstyle. "
+        "Do not invent a different person or beautify the face. "
         + CLOTHING[clothing] + " "
         + POSE[pose] + " "
         + "Use " + BACKGROUNDS[background] + ". "
-        "Soft even studio lighting, natural realistic anatomy, sharp eyes, realistic hair edges, "
-        "head and upper chest visible, no text, no watermark, no extra people. "
-        "Do not beautify or redesign the face."
+        "Centered composition, head and upper chest visible, both shoulders visible, "
+        "soft even studio lighting, realistic fabric, natural anatomy, sharp eyes, "
+        "clean hair edges, no text, no watermark, no extra people."
     )
     if extra_notes and extra_notes.strip():
         prompt += " Additional instructions: " + extra_notes.strip()[:300]
 
+    negative_prompt = (
+        "different person, changed identity, face distortion, asymmetrical eyes, "
+        "tilted head, slanted shoulders, twisted torso, deformed anatomy, extra arms, "
+        "extra fingers, blurry face, plastic skin, cartoon, illustration, text, watermark"
+    )
+
     try:
+        pipe.to("cuda")
         with torch.inference_mode():
-            result = pipe(
+            generated = pipe(
                 prompt=prompt,
+                negative_prompt=negative_prompt,
                 image=source,
                 num_inference_steps=20,
                 image_guidance_scale=1.6,
-                guidance_scale=7.0,
+                guidance_scale=6.5,
             ).images[0]
-        return result
+        return generated
     except Exception as exc:
         raise gr.Error(
-            "AI gagal memproses foto. Coba lagi setelah Space siap dan kuota tersedia. "
-            "Detail: " + str(exc)[:350]
+            "AI gagal memproses foto. Pastikan Space sudah siap dan kuota GPU tersedia. "
+            "Detail: " + str(exc)[:300]
         )
+    finally:
+        # Release ZeroGPU allocation after each request.
+        try:
+            pipe.to("cpu")
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
+
 
 with gr.Blocks(title="Ardi's Studio Pro AI — Formal Photo") as demo:
     gr.Markdown(
         "# 📸 Ardi's Studio Pro AI\n"
-        "### Prototipe AI foto formal — eksperimen gratis dengan kuota terbatas\n"
-        "**Penting:** AI generatif dapat mengubah detail wajah atau pose. Periksa hasil sebelum digunakan untuk dokumen resmi. "
-        "Foto dikirim ke runtime Space untuk diproses."
+        "### AI foto formal — prototipe generatif dengan kuota GPU terbatas\n"
+        "**Catatan:** AI dapat mengubah detail wajah, tangan, rambut, atau pakaian. "
+        "Periksa hasil berdampingan dengan foto asli sebelum digunakan untuk dokumen resmi. "
+        "Foto dikirim ke runtime Hugging Face Space untuk diproses."
     )
     with gr.Row():
         with gr.Column():
             source = gr.Image(type="pil", label="Unggah foto asli")
             clothing = gr.Dropdown(
-                choices=list(CLOTHING.keys()), value="Tetap baju asli", label="Pilihan pakaian"
+                choices=list(CLOTHING.keys()), value="Jas hitam + kemeja putih",
+                label="Pilihan pakaian"
             )
             pose = gr.Dropdown(
-                choices=list(POSE.keys()), value="Pose pas foto tegap", label="Posisi badan"
+                choices=list(POSE.keys()), value="Pose pas foto tegap",
+                label="Posisi badan"
             )
             background = gr.Dropdown(
-                choices=list(BACKGROUNDS.keys()), value="Merah", label="Background"
+                choices=list(BACKGROUNDS.keys()), value="Merah",
+                label="Background"
             )
             extra = gr.Textbox(
                 label="Instruksi tambahan (opsional)",
@@ -109,18 +134,20 @@ with gr.Blocks(title="Ardi's Studio Pro AI — Formal Photo") as demo:
                 lines=2,
                 max_lines=3,
             )
-            run = gr.Button("Buat Foto Formal dengan AI", variant="primary")
+            run = gr.Button("Buat Foto Formal Tegak dengan AI", variant="primary")
         with gr.Column():
             output = gr.Image(type="pil", label="Hasil AI", interactive=False)
             gr.Markdown(
-                "Jika wajah, tangan, rambut, atau pakaian berubah tidak wajar, jangan gunakan hasil itu. "
-                "Model ini adalah prototipe generatif dan tidak menjamin identitas 100%."
+                "Model InstructPix2Pix mengikuti instruksi secara generatif, bukan kontrol pose presisi. "
+                "Jika wajah atau anatomi berubah tidak wajar, jangan gunakan hasil tersebut."
             )
+
     run.click(
         fn=make_formal_photo,
         inputs=[source, clothing, pose, background, extra],
         outputs=output,
+        api_name="make_formal_photo",
     )
 
 if __name__ == "__main__":
-    demo.queue(max_size=4).launch()
+    demo.queue(max_size=1).launch()
