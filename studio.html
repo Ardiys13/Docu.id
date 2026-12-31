@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ardi's Studio Pro AI — Foto Formal</title>
+<meta name="theme-color" content="#07111f">
+<meta name="description" content="Ardi's Studio Pro AI — edit foto formal, hapus dan ganti background langsung di browser tanpa API key.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+        colors: {
+          studio: {
+            bg: '#07111f',
+            panel: '#0d1a2b',
+            panel2: '#111f32',
+            line: '#25364c',
+            text: '#eef5ff',
+            muted: '#9aacc4',
+            blue: '#1685ff',
+            cyan: '#20d5f5',
+            green: '#19c77a'
+          }
+        }
+      }
+    }
+  };
+</script>
+<style>
+  :root {
+    --bg: #07111f;
+    --panel: #0d1a2b;
+    --line: #25364c;
+    --text: #eef5ff;
+    --muted: #9aacc4;
+    --cyan: #20d5f5;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: radial-gradient(ellipse at top, #10233d 0%, #07111f 58%);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .checkerboard {
+    background-color: #101b2a;
+    background-image:
+      linear-gradient(45deg, #172438 25%, transparent 25%),
+      linear-gradient(-45deg, #172438 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #172438 75%),
+      linear-gradient(-45deg, transparent 75%, #172438 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+  }
+  .panel-surface {
+    background: linear-gradient(160deg, #101d2f 0%, #0a1422 100%);
+    border: 1px solid #25364c;
+    border-radius: 17px;
+  }
+  .btn-studio {
+    cursor: pointer;
+    border: 1px solid #344a65;
+    border-radius: 11px;
+    background: #17263a;
+    color: var(--text);
+    font-weight: 600;
+    transition: filter 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+  }
+  .btn-studio:hover:not(:disabled) { filter: brightness(1.14); }
+  .btn-studio:active:not(:disabled) { transform: scale(0.985); }
+  .btn-studio:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-studio:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    background: linear-gradient(110deg, #087cf0, #5437e8);
+    border: 0;
+  }
+  .btn-success {
+    background: linear-gradient(110deg, #06a965, #16bd7d);
+    border: 0;
+  }
+  .swatch-btn {
+    height: 38px;
+    border-radius: 10px;
+    border: 2px solid #4a5c73;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch-btn:hover { transform: translateY(-1px); }
+  .swatch-btn.active {
+    outline: 2px solid var(--cyan);
+    border-color: #ffffff;
+  }
+  .swatch-transparent {
+    background: repeating-conic-gradient(#eeeeee 0 25%, #777777 0 50%) 50% / 12px 12px;
+  }
+  .size-btn.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 1px var(--cyan);
+    background: #102d49;
+  }
+  .dragover {
+    border-color: #20d5f5 !important;
+    box-shadow: 0 0 0 2px rgba(32, 213, 245, 0.3);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #238dff;
+    cursor: pointer;
+  }
+  /* Fix: explicitly control modal visibility so Tailwind flex never overrides hidden */
+  #a4Modal {
+    display: none;
+  }
+  #a4Modal.open {
+    display: flex;
+  }
+</style>
+</head>
+<body class="antialiased">
+
+<div class="max-w-[1600px] mx-auto p-3 sm:p-5">
+  <!-- Header -->
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#25364c] pb-4 mb-5">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-11 rounded-[13px] bg-gradient-to-br from-[#16b8f5] to-[#304df4] grid place-items-center text-2xl shadow-lg shadow-blue-950/50 shrink-0" aria-hidden="true">
+        📸
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
+          Ardi’s <span class="text-[#35caff]">Studio Pro AI</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-[#9aacc4]">AI Foto Formal • Gratis • Diproses di browser</p>
+      </div>
+    </div>
+    <span class="inline-flex items-center gap-1.5 self-start sm:self-auto border border-[#235b77] bg-[#102b3d] text-[#91e9ff] px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap">
+      <span class="w-2 h-2 rounded-full bg-[#19c77a] animate-pulse"></span>
+      TANPA API KEY
+    </span>
+  </header>
+
+  <!-- Main Two-Column Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+
+    <!-- Left Workspace -->
+    <main class="panel-surface p-3 sm:p-4 min-w-0">
+      <!-- Upload Bar -->
+      <div class="flex flex-wrap items-center gap-2.5 mb-3.5">
+        <div class="relative inline-flex overflow-hidden rounded-[11px]">
+          <button id="uploadButton" class="btn-studio btn-primary px-4 py-2.5 text-sm" type="button" tabindex="-1">
+            ＋ Unggah Foto
+          </button>
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" aria-label="Pilih foto" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        </div>
+
+        <button id="processBtn" class="btn-studio btn-primary px-4 py-2.5 text-sm" type="button" disabled>
+          ✦ Hapus Background dengan AI
+        </button>
+
+        <button id="resetBtn" class="btn-studio px-4 py-2.5 text-sm" type="button">
+          Reset
+        </button>
+
+        <span id="dimsHint" class="text-xs text-[#9aacc4] sm:ml-auto">
+          JPG / PNG / WEBP • Maks. 12 MB • Bisa drag &amp; drop
+        </span>
+      </div>
+
+      <!-- Side-by-Side Preview Canvases -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Original Preview -->
+        <section id="dropZone" class="min-w-0 bg-[#050b13] border border-[#2b3c52] rounded-[14px] overflow-hidden transition-all">
+          <div class="px-3 py-2.5 flex items-center justify-between bg-[#0a1320] border-b border-[#1d2d42]">
+            <span class="text-xs font-extrabold tracking-wider text-[#eef5ff]">FOTO ASLI</span>
+            <span id="originalMeta" class="text-[11px] font-medium text-[#9aacc4]">Belum ada foto</span>
+          </div>
+          <div class="checkerboard relative h-[320px] sm:h-[420px] lg:h-[520px] grid place-items-center p-2">
+            <div id="emptyOriginal" class="text-center px-6 py-8 text-[#7e95b0] text-sm">
+              <div class="text-4xl mb-2 opacity-75">🖼️</div>
+              <p class="font-semibold text-[#b8cae0]">Unggah atau tarik foto ke sini</p>
+              <p class="text-xs mt-1">Gunakan foto terang dengan wajah terlihat jelas menghadap depan.</p>
+            </div>
+            <canvas id="originalCanvas" hidden class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg"></canvas>
+          </div>
+        </section>
+
+        <!-- Result Preview -->
+        <section class="min-w-0 bg-[#050b13] border border-[#2b3c52] rounded-[14px] overflow-hidden">
+          <div class="px-3 py-2.5 flex items-center justify-between bg-[#0a1320] border-b border-[#1d2d42]">
+            <span class="text-xs font-extrabold tracking-wider text-[#eef5ff]">HASIL STUDIO</span>
+            <span id="resultMeta" class="text-[11px] font-medium text-[#9aacc4]">Pratinjau</span>
+          </div>
+          <div class="checkerboard relative h-[320px] sm:h-[420px] lg:h-[520px] grid place-items-center p-2">
+            <div id="emptyResult" class="text-center px-6 py-8 text-[#7e95b0] text-sm">
+              <div class="text-4xl mb-2 opacity-75">✨</div>
+              <p class="font-semibold text-[#b8cae0]">Hasil foto akan muncul di sini</p>
+              <p class="text-xs mt-1">Klik tombol AI setelah mengunggah foto.</p>
+            </div>
+            <div id="resultStage" hidden class="relative flex items-center justify-center max-w-full max-h-full">
+              <canvas id="resultCanvas" class="max-w-full max-h-[304px] sm:max-h-[404px] lg:max-h-[504px] w-auto h-auto object-contain rounded-lg shadow-2xl cursor-grab active:cursor-grabbing touch-none"></canvas>
+              <!-- Optional Passport Crop Guide Overlay (Eyes & Chin) -->
+              <div id="guideOverlay" hidden class="pointer-events-none absolute inset-0 rounded-lg border-2 border-[#20d5f5]/70 overflow-hidden">
+                <!-- Center Vertical Line -->
+                <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 border-l border-dashed border-[#20d5f5]/60"></div>
+                <!-- Head Top Reference -->
+                <div class="absolute left-0 right-0 top-[12%] border-t border-dashed border-amber-300/70">
+                  <span class="ml-1.5 text-[10px] font-semibold text-amber-200 bg-[#07111f]/70 px-1 rounded">Batas Atas Kepala</span>
+                </div>
+                <!-- Eye Line -->
+                <div class="absolute left-0 right-0 top-[38%] border-t-2 border-dashed border-[#20d5f5]/85">
+                  <span class="ml-1.5 text-[10px] font-semibold text-[#91e9ff] bg-[#07111f]/75 px-1 rounded">Garis Mata</span>
+                </div>
+                <!-- Chin Line -->
+                <div class="absolute left-0 right-0 top-[68%] border-t border-dashed border-[#19c77a]/85">
+                  <span class="ml-1.5 text-[10px] font-semibold text-[#6ef0b3] bg-[#07111f]/75 px-1 rounded">Garis Dagu</span>
+                </div>
+              </div>
+              <p class="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#07111f]/80 px-2.5 py-0.5 text-[10px] text-[#9aacc4] border border-[#25364c]">
+                Tarik foto untuk geser • Scroll untuk zoom
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Status & Progress Bar -->
+      <div class="mt-3 bg-[#091522] border border-[#25364c] rounded-[12px] px-3.5 py-2.5">
+        <div class="flex items-center justify-between gap-2 text-xs sm:text-sm text-[#c4d6eb]">
+          <span id="statusText">Siap. Pilih foto, lalu jalankan AI untuk memisahkan subjek dari latar.</span>
+          <span id="progressPct" class="text-[11px] font-mono text-[#8ddcff] shrink-0">0%</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-[#1b2b40] mt-2 overflow-hidden">
+          <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-[#10b7f4] to-[#4c54ff] transition-all duration-200"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Action Panels -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3.5">
+        <!-- Size Selector -->
+        <section class="panel-surface p-4">
+          <h2 class="text-sm sm:text-base font-bold mb-3">Ukuran Foto Formal</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="sizesGroup">
+            <button class="btn-studio size-btn py-2.5 px-2 text-xs sm:text-sm" type="button" data-size="2x3">2 × 3</button>
+            <button class="btn-studio size-btn active py-2.5 px-2 text-xs sm:text-sm" type="button" data-size="3x4">3 × 4</button>
+            <button class="btn-studio size-btn py-2.5 px-2 text-xs sm:text-sm" type="button" data-size="4x6">4 × 6</button>
+            <button class="btn-studio size-btn py-2.5 px-2 text-xs sm:text-sm" type="button" data-size="passport">Paspor</button>
+          </div>
+          <p class="text-xs text-[#9aacc4] mt-3 leading-relaxed">
+            Rasio ekspor mengikuti pilihan (Paspor <strong>35 × 45 mm</strong>). Target cetak 300 DPI berdasarkan piksel gambar.
+          </p>
+        </section>
+
+        <!-- Export & Print -->
+        <section class="panel-surface p-4 flex flex-col justify-between">
+          <h2 class="text-sm sm:text-base font-bold mb-3">Ekspor &amp; Cetak</h2>
+          <div class="flex flex-col gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="saveJpgBtn" class="btn-studio btn-success py-2.5 px-3 text-xs sm:text-sm" type="button" disabled>
+                ↓ Simpan Foto JPG
+              </button>
+              <button id="savePngBtn" class="btn-studio py-2.5 px-3 text-xs sm:text-sm" type="button" disabled>
+                ↓ Simpan PNG Transparan
+              </button>
+            </div>
+
+            <!-- Format Lembar Cetak A4 -->
+            <div class="pt-2 border-t border-[#1d2d42]">
+              <label for="a4LayoutSelect" class="block text-xs font-semibold text-[#c9daee] mb-1.5">Format Lembar Cetak A4</label>
+              <select id="a4LayoutSelect" class="w-full px-3 py-2 text-xs sm:text-sm bg-[#101d2f] text-[#eef5ff] border border-[#344a65] rounded-[10px]">
+                <option value="single">Satuan (Otomatis)</option>
+                <option value="paket1">Paket 1 (2× 4×6, 2× 3×4, 2× 2×3)</option>
+                <option value="paket2">Paket 2 (4× 4×6, 4× 3×4, 4× 2×3)</option>
+              </select>
+              <label class="flex items-center gap-2 mt-2 text-xs text-[#c9daee] cursor-pointer">
+                <input id="cutLinesToggle" type="checkbox" checked class="w-4 h-4 accent-[#20d5f5] shrink-0">
+                <span>Tampilkan garis potong tipis</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="previewA4Btn" class="btn-studio py-2.5 px-3 text-xs sm:text-sm" type="button" disabled>
+                👁 Lihat Pratinjau A4
+              </button>
+              <button id="printBtn" class="btn-studio btn-primary py-2.5 px-3 text-xs sm:text-sm" type="button" disabled>
+                ▣ Buat Lembar Cetak A4
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-[#9aacc4] mt-2.5">
+            Saat mencetak lembar A4, pilih skala <strong>100%</strong> agar ukuran foto akurat.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Right Control Sidebar (340px on Desktop) -->
+    <aside class="flex flex-col gap-3 min-w-0">
+      <!-- 1. Mode Foto Formal -->
+      <section class="panel-surface p-4">
+        <h2 class="text-sm sm:text-base font-bold mb-3">👔 Mode Foto Formal</h2>
+        <div class="space-y-3 text-xs sm:text-sm">
+          <div>
+            <label for="formalOutfit" class="block mb-1 text-[#c9daee]">Pilihan pakaian</label>
+            <select id="formalOutfit" class="w-full px-3 py-2 bg-[#101d2f] text-[#eef5ff] border border-[#344a65] rounded-[10px]">
+              <option value="original">Tanpa ubah baju (LOCK BAJU)</option>
+              <option value="white">Kemeja putih</option>
+              <option value="black">Kemeja hitam</option>
+              <option value="suit">Jas hitam + kemeja putih + dasi</option>
+            </select>
+          </div>
+          <div>
+            <label for="formalPose" class="block mb-1 text-[#c9daee]">Posisi badan</label>
+            <select id="formalPose" class="w-full px-3 py-2 bg-[#101d2f] text-[#eef5ff] border border-[#344a65] rounded-[10px]">
+              <option value="straight">Tegap, wajah lurus ke kamera</option>
+              <option value="keep">Pertahankan posisi asli</option>
+            </select>
+          </div>
+          <div>
+            <label for="formalBg" class="block mb-1 text-[#c9daee]">Warna latar prompt</label>
+            <select id="formalBg" class="w-full px-3 py-2 bg-[#101d2f] text-[#eef5ff] border border-[#344a65] rounded-[10px]">
+              <option value="merah">Merah</option>
+              <option value="biru">Biru</option>
+              <option value="putih">Putih</option>
+              <option value="abu-abu">Abu-abu</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="makePromptBtn" class="btn-studio btn-primary w-full mt-3 py-2.5 text-sm" type="button">
+          Buat Prompt Foto Formal
+        </button>
+
+        <textarea id="formalPrompt" rows="7" readonly aria-label="Prompt foto formal" hidden class="w-full mt-2.5 p-2.5 text-xs border border-[#344a65] rounded-[10px] bg-[#07111f] text-[#eef5ff] resize-y"></textarea>
+        <button id="copyPromptBtn" hidden class="btn-studio w-full mt-2 py-2 text-xs sm:text-sm" type="button">
+          Salin Prompt
+        </button>
+
+        <p class="text-[11px] text-[#9aacc4] mt-2.5 leading-relaxed">
+          Mesin lokal hanya menghapus background. Untuk mengubah baju atau pose, salin prompt ke layanan AI generatif.
+        </p>
+      </section>
+
+      <!-- 2. Background Swatches -->
+      <section class="panel-surface p-4">
+        <h2 class="text-sm sm:text-base font-bold mb-3">🎨 Background</h2>
+        <div class="grid grid-cols-6 gap-1.5" role="group" aria-label="Pilih warna background">
+          <button class="swatch-btn active" type="button" data-color="#d90016" style="background:#d90016" aria-label="Merah"></button>
+          <button class="swatch-btn" type="button" data-color="#0739d8" style="background:#0739d8" aria-label="Biru"></button>
+          <button class="swatch-btn" type="button" data-color="#ffffff" style="background:#ffffff" aria-label="Putih"></button>
+          <button class="swatch-btn" type="button" data-color="#d3d7dd" style="background:#d3d7dd" aria-label="Abu-abu"></button>
+          <button class="swatch-btn" type="button" data-color="#1f2937" style="background:#1f2937" aria-label="Arang"></button>
+          <button class="swatch-btn swatch-transparent" type="button" data-color="transparent" aria-label="Transparan"></button>
+        </div>
+        <div class="grid grid-cols-6 gap-1 mt-1.5 text-center text-[10px] text-[#9aacc4]">
+          <span>Merah</span><span>Biru</span><span>Putih</span><span>Abu</span><span>Arang</span><span>Transp.</span>
+        </div>
+      </section>
+
+      <!-- 3. Penyesuaian Foto -->
+      <section class="panel-surface p-4">
+        <h2 class="text-sm sm:text-base font-bold mb-3">✨ Penyesuaian Foto</h2>
+        <div class="space-y-3 text-xs sm:text-sm">
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="brightness">Kecerahan</label>
+              <output id="brightnessOut" class="text-[#8ddcff] tabular-nums">0</output>
+            </div>
+            <input id="brightness" type="range" min="-40" max="40" step="1" value="0">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="contrast">Kontras</label>
+              <output id="contrastOut" class="text-[#8ddcff] tabular-nums">0</output>
+            </div>
+            <input id="contrast" type="range" min="-30" max="30" step="1" value="0">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="feather">Kehalusan tepi</label>
+              <output id="featherOut" class="text-[#8ddcff] tabular-nums">2.5 px</output>
+            </div>
+            <input id="feather" type="range" min="0" max="8" step="0.5" value="2.5">
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label for="aggression">Agresivitas potong tepi</label>
+              <output id="aggressionOut" class="text-[#8ddcff] tabular-nums">35%</output>
+            </div>
+            <input id="aggression" type="range" min="0" max="100" step="5" value="35">
+            <p class="text-[11px] text-[#9aacc4] mt-0.5">Naikkan bila masih ada halo background.</p>
+          </div>
+
+          <div>
+            <label for="fit" class="block mb-1">Penempatan foto</label>
+            <select id="fit" class="w-full px-3 py-2 bg-[#101d2f] text-[#eef5ff] border border-[#344a65] rounded-[10px]">
+              <option value="contain">Muat seluruh foto</option>
+              <option value="portrait">Potret formal (crop tengah)</option>
+            </select>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer">
+            <span>Pertahankan detail rambut (mask lembut)</span>
+            <input id="softMask" type="checkbox" checked class="w-4 h-4 accent-[#1685ff] shrink-0">
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span>Tampilkan panduan pas foto (garis mata &amp; dagu)</span>
+            <input id="guideToggle" type="checkbox" class="w-4 h-4 accent-[#20d5f5] shrink-0">
+          </label>
+
+          <!-- Zoom & Geser Posisi Controls -->
+          <div class="pt-3 mt-2 border-t border-[#1d2d42] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#c9daee]">Zoom &amp; Geser Posisi</span>
+              <button id="resetPosBtn" type="button" class="btn-studio px-2.5 py-1 text-[11px]">Reset Posisi</button>
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label for="zoomRange">Zoom / Skala</label>
+                <output id="zoomOut" class="text-[#8ddcff] tabular-nums">100%</output>
+              </div>
+              <input id="zoomRange" type="range" min="50" max="250" step="1" value="100">
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label for="posYRange">Posisi Vertikal (Atas/Bawah)</label>
+                <output id="posYOut" class="text-[#8ddcff] tabular-nums">0%</output>
+              </div>
+              <input id="posYRange" type="range" min="-50" max="50" step="1" value="0">
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <label for="posXRange">Posisi Horizontal (Kiri/Kanan)</label>
+                <output id="posXOut" class="text-[#8ddcff] tabular-nums">0%</output>
+              </div>
+              <input id="posXRange" type="range" min="-50" max="50" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <button id="reapplyBtn" class="btn-studio w-full mt-3.5 py-2 text-xs sm:text-sm" type="button" disabled>
+          Perbarui Pratinjau
+        </button>
+      </section>
+
+      <!-- 4. Mesin AI Browser -->
+      <section class="panel-surface p-4">
+        <h2 class="text-sm sm:text-base font-bold mb-2">🧠 Mesin AI Browser</h2>
+        <p class="text-xs text-[#9aacc4] leading-relaxed">
+          Model <strong>MODNet</strong> berjalan lokal di perangkat Anda melalui <strong>Transformers.js</strong>. Unduhan model pertama kali memerlukan internet; foto tidak pernah diunggah ke server.
+        </p>
+        <p class="text-[11px] text-[#7f95b0] mt-2 leading-relaxed">
+          Periksa hasil pada rambut tipis, kacamata, atau latar rumit sebelum mencetak.
+        </p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="text-center text-xs text-[#657d98] py-5">
+    Ardi’s Studio Pro AI • Prototipe browser • Foto tetap di perangkat Anda
+  </footer>
+</div>
+
+<!-- Modal Pratinjau A4 -->
+<div id="a4Modal" class="fixed inset-0 z-50 items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="a4ModalTitle">
+  <div class="panel-surface w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#25364c] bg-[#0a1320]">
+      <div>
+        <h3 id="a4ModalTitle" class="text-sm sm:text-base font-bold text-[#eef5ff]">Pratinjau Lembar Cetak A4</h3>
+        <p id="a4ModalSubtitle" class="text-[11px] text-[#9aacc4]">210 × 297 mm • 300 DPI (2480 × 3508 px)</p>
+      </div>
+      <button id="closeA4Modal" class="btn-studio px-3 py-1.5 text-xs" type="button" aria-label="Tutup pratinjau">✕ Tutup</button>
+    </div>
+    <div class="flex-1 overflow-auto p-4 bg-[#060d18] flex items-start justify-center">
+      <img id="a4PreviewImg" alt="Pratinjau lembar cetak A4" class="max-w-full max-h-[68vh] w-auto h-auto rounded-md shadow-2xl bg-white border border-[#25364c]">
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-2 px-4 py-3 border-t border-[#25364c] bg-[#0a1320]">
+      <button id="downloadA4JpgBtn" class="btn-studio btn-success px-4 py-2 text-xs sm:text-sm" type="button">↓ Unduh JPG A4</button>
+      <button id="modalPrintA4Btn" class="btn-studio btn-primary px-4 py-2 text-xs sm:text-sm" type="button">▣ Cetak A4</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+
+env.allowLocalModels = false;
+env.allowRemoteModels = true;
+env.useBrowserCache = true;
+
+const $ = (id) => document.getElementById(id);
+
+const fileInput = $('fileInput');
+const dropZone = $('dropZone');
+const originalCanvas = $('originalCanvas');
+const resultCanvas = $('resultCanvas');
+const resultStage = $('resultStage');
+const guideOverlay = $('guideOverlay');
+const octx = originalCanvas.getContext('2d', { willReadFrequently: true });
+const rctx = resultCanvas.getContext('2d', { willReadFrequently: true });
+
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+const MAX_SOURCE_PIXELS = 40000000;
+const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif'];
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/avif'];
+
+const COLOR_RGB = {
+  '#d90016': [217, 0, 22],
+  '#0739d8': [7, 57, 216],
+  '#ffffff': [255, 255, 255],
+  '#d3d7dd': [211, 215, 221],
+  '#1f2937': [31, 41, 55]
+};
+const PROMPT_BG_TO_COLOR = {
+  merah: '#d90016',
+  biru: '#0739d8',
+  putih: '#ffffff',
+  'abu-abu': '#d3d7dd'
+};
+const COLOR_TO_PROMPT_BG = {
+  '#d90016': 'merah',
+  '#0739d8': 'biru',
+  '#ffffff': 'putih',
+  '#d3d7dd': 'abu-abu'
+};
+
+let sourceData = null;
+let maskData = null;
+let selectedColor = '#d90016';
+let selectedSize = '3x4';
+let segmenter = null;
+let busy = false;
+let renderTimer = null;
+
+// Offscreen canvas storing the un-transformed composited subject (with color/alpha)
+const compositedCanvas = document.createElement('canvas');
+const cctx = compositedCanvas.getContext('2d');
+
+// Interactive Zoom & Pan state
+let zoomPct = 100;
+let offsetXPct = 0;
+let offsetYPct = 0;
+let isDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragStartOffsetX = 0;
+let dragStartOffsetY = 0;
+
+function setStatus(message, pct) {
+  $('statusText').textContent = message;
+  if (typeof pct === 'number') {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    $('progressBar').style.width = `${clamped}%`;
+    $('progressPct').textContent = `${clamped}%`;
+  }
+}
+
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Format gambar tidak dapat dibaca oleh browser.'));
+    };
+    img.src = url;
+  });
+}
+
+async function handleFile(chosen) {
+  if (!chosen) return;
+  const ext = (chosen.name.split('.').pop() || '').toLowerCase();
+
+  if (chosen.size > MAX_UPLOAD_BYTES) {
+    setStatus('Ukuran foto melebihi batas 12 MB. Pilih file yang lebih kecil.', 0);
+    return;
+  }
+
+  const validMime = chosen.type && ALLOWED_MIME.includes(chosen.type.toLowerCase());
+  const validExt = !chosen.type && ALLOWED_EXT.includes(ext);
+  if (!validMime && !validExt) {
+    setStatus('Format tidak didukung. Gunakan JPG, PNG, WEBP, GIF, BMP, atau AVIF.', 0);
+    return;
+  }
+
+  try {
+    setStatus('Membuka foto…', 5);
+    const img = await loadImage(chosen);
+    if (!img.naturalWidth || !img.naturalHeight) {
+      throw new Error('Dimensi gambar tidak valid.');
+    }
+    if (img.naturalWidth * img.naturalHeight > MAX_SOURCE_PIXELS) {
+      throw new Error('Resolusi foto melebihi 40 megapiksel. Kecilkan resolusi lalu coba lagi.');
+    }
+
+    const scale = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+    originalCanvas.width = w;
+    originalCanvas.height = h;
+    octx.clearRect(0, 0, w, h);
+    octx.drawImage(img, 0, 0, w, h);
+    sourceData = octx.getImageData(0, 0, w, h);
+    maskData = null;
+
+    originalCanvas.hidden = false;
+    $('emptyOriginal').hidden = true;
+    resultStage.hidden = true;
+    $('emptyResult').hidden = false;
+    $('processBtn').disabled = false;
+    $('reapplyBtn').disabled = true;
+    $('saveJpgBtn').disabled = true;
+    $('savePngBtn').disabled = true;
+    $('previewA4Btn').disabled = true;
+    $('printBtn').disabled = true;
+
+    $('originalMeta').textContent = `${w} × ${h} px`;
+    $('resultMeta').textContent = 'Pratinjau';
+    $('dimsHint').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+    setStatus('Foto berhasil dimuat. Klik “Hapus Background dengan AI”.', 0);
+  } catch (err) {
+    console.error('Upload error:', err);
+    sourceData = null;
+    maskData = null;
+    originalCanvas.hidden = true;
+    $('emptyOriginal').hidden = false;
+    $('processBtn').disabled = true;
+    setStatus(`Foto gagal dibuka: ${err.message || 'Coba simpan ulang sebagai JPG atau PNG.'}`, 0);
+  }
+}
+
+fileInput.addEventListener('click', () => { fileInput.value = ''; });
+fileInput.addEventListener('change', () => handleFile(fileInput.files && fileInput.files[0]));
+
+// Drag and drop support on FOTO ASLI
+['dragenter', 'dragover'].forEach((ev) => {
+  dropZone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach((ev) => {
+  dropZone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+  });
+});
+dropZone.addEventListener('drop', (e) => {
+  const dropped = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (dropped) handleFile(dropped);
+});
+
+// Background swatch synchronization
+function chooseBackground(color) {
+  selectedColor = color;
+  document.querySelectorAll('.swatch-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color === color);
+  });
+  if (COLOR_TO_PROMPT_BG[color]) {
+    $('formalBg').value = COLOR_TO_PROMPT_BG[color];
+  }
+  if (maskData) renderResult();
+}
+
+document.querySelectorAll('.swatch-btn').forEach((btn) => {
+  btn.addEventListener('click', () => chooseBackground(btn.dataset.color));
+});
+
+$('formalBg').addEventListener('change', () => {
+  const mapped = PROMPT_BG_TO_COLOR[$('formalBg').value];
+  if (mapped) chooseBackground(mapped);
+});
+
+// Live slider outputs + debounced re-render
+function syncOutputs() {
+  const b = Number($('brightness').value);
+  const c = Number($('contrast').value);
+  $('brightnessOut').textContent = (b > 0 ? '+' : '') + b;
+  $('contrastOut').textContent = (c > 0 ? '+' : '') + c;
+  $('featherOut').textContent = `${$('feather').value} px`;
+  $('aggressionOut').textContent = `${$('aggression').value}%`;
+  $('zoomOut').textContent = `${zoomPct}%`;
+  $('posYOut').textContent = (offsetYPct > 0 ? '+' : '') + offsetYPct + '%';
+  $('posXOut').textContent = (offsetXPct > 0 ? '+' : '') + offsetXPct + '%';
+}
+syncOutputs();
+
+function scheduleRender() {
+  syncOutputs();
+  if (!maskData) return;
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(renderResult, 40);
+}
+
+function applyTransformPreviewOnly() {
+  syncOutputs();
+  if (!maskData || !compositedCanvas.width) return;
+  drawTransformedResult();
+}
+
+function resetPosition() {
+  zoomPct = 100;
+  offsetXPct = 0;
+  offsetYPct = 0;
+  $('zoomRange').value = 100;
+  $('posXRange').value = 0;
+  $('posYRange').value = 0;
+  applyTransformPreviewOnly();
+}
+
+['brightness', 'contrast', 'feather', 'aggression'].forEach((id) => {
+  $(id).addEventListener('input', scheduleRender);
+});
+
+['zoomRange', 'posXRange', 'posYRange'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    zoomPct = Number($('zoomRange').value);
+    offsetXPct = Number($('posXRange').value);
+    offsetYPct = Number($('posYRange').value);
+    applyTransformPreviewOnly();
+  });
+});
+
+$('resetPosBtn').addEventListener('click', resetPosition);
+
+['softMask', 'fit'].forEach((id) => {
+  $(id).addEventListener('change', () => {
+    if (maskData) renderResult();
+  });
+});
+
+$('guideToggle').addEventListener('change', () => {
+  guideOverlay.hidden = !$('guideToggle').checked;
+});
+
+$('reapplyBtn').addEventListener('click', renderResult);
+
+// Direct drag (mouse & touch) and wheel zoom on resultCanvas
+function startDrag(clientX, clientY) {
+  if (!maskData || !compositedCanvas.width) return;
+  isDragging = true;
+  dragStartX = clientX;
+  dragStartY = clientY;
+  dragStartOffsetX = offsetXPct;
+  dragStartOffsetY = offsetYPct;
+}
+
+function moveDrag(clientX, clientY) {
+  if (!isDragging) return;
+  const rect = resultCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dxPct = ((clientX - dragStartX) / rect.width) * 100;
+  const dyPct = ((clientY - dragStartY) / rect.height) * 100;
+  offsetXPct = Math.max(-50, Math.min(50, Math.round(dragStartOffsetX + dxPct)));
+  offsetYPct = Math.max(-50, Math.min(50, Math.round(dragStartOffsetY + dyPct)));
+  $('posXRange').value = offsetXPct;
+  $('posYRange').value = offsetYPct;
+  applyTransformPreviewOnly();
+}
+
+function endDrag() {
+  isDragging = false;
+}
+
+resultCanvas.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  startDrag(e.clientX, e.clientY);
+});
+window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+window.addEventListener('mouseup', endDrag);
+
+resultCanvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: true });
+resultCanvas.addEventListener('touchmove', (e) => {
+  if (isDragging && e.touches.length === 1) {
+    e.preventDefault();
+    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: false });
+window.addEventListener('touchend', endDrag);
+window.addEventListener('touchcancel', endDrag);
+
+resultCanvas.addEventListener('wheel', (e) => {
+  if (!maskData || !compositedCanvas.width) return;
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 4 : -4;
+  zoomPct = Math.max(50, Math.min(250, zoomPct + delta));
+  $('zoomRange').value = zoomPct;
+  applyTransformPreviewOnly();
+}, { passive: false });
+
+async function getSegmenter() {
+  if (!segmenter) {
+    setStatus('Mengunduh model AI untuk pertama kali…', 8);
+    segmenter = await pipeline('background-removal', 'Xenova/modnet', {
+      device: 'wasm',
+      dtype: 'fp32',
+      progress_callback: (info) => {
+        if (info.status === 'progress' && typeof info.progress === 'number') {
+          setStatus(`Mengunduh model AI… ${Math.round(info.progress)}%`, info.progress);
+        }
+      }
+    });
+  }
+  return segmenter;
+}
+
+$('processBtn').addEventListener('click', async () => {
+  if (!sourceData || busy) return;
+  busy = true;
+  $('processBtn').disabled = true;
+
+  try {
+    const model = await getSegmenter();
+    setStatus('AI sedang mendeteksi subjek dan detail rambut…', 65);
+
+    const inputBlob = await new Promise((resolve) => originalCanvas.toBlob(resolve, 'image/png'));
+    if (!inputBlob) throw new Error('Gagal membuat buffer PNG untuk AI.');
+
+    const inputUrl = URL.createObjectURL(inputBlob);
+    let output;
+    try {
+      output = await model(inputUrl);
+    } finally {
+      URL.revokeObjectURL(inputUrl);
+    }
+
+    const item = Array.isArray(output) ? output[0] : output;
+    const maskImg = item?.toCanvas ? item.toCanvas() : item?.mask?.toCanvas?.();
+    if (!maskImg) throw new Error('Model AI tidak mengembalikan mask yang dikenali.');
+
+    const mc = document.createElement('canvas');
+    mc.width = originalCanvas.width;
+    mc.height = originalCanvas.height;
+    const mx = mc.getContext('2d', { willReadFrequently: true });
+    mx.drawImage(maskImg, 0, 0, mc.width, mc.height);
+    const rgba = mx.getImageData(0, 0, mc.width, mc.height);
+
+    maskData = mx.createImageData(mc.width, mc.height);
+    for (let i = 0; i < rgba.data.length; i += 4) {
+      const a = rgba.data[i + 3];
+      maskData.data[i] = maskData.data[i + 1] = maskData.data[i + 2] = a;
+      maskData.data[i + 3] = 255;
+    }
+
+    $('reapplyBtn').disabled = false;
+    renderResult();
+    setStatus('Selesai. Periksa tepi rambut sebelum menyimpan atau mencetak.', 100);
+  } catch (err) {
+    console.error('AI processing error:', err);
+    setStatus('AI belum bisa dijalankan. Periksa koneksi internet lalu coba lagi.', 0);
+  } finally {
+    busy = false;
+    $('processBtn').disabled = !sourceData;
+  }
+});
+
+// Draw compositedCanvas onto resultCanvas with current zoom, X, Y transforms
+function drawTransformedResult() {
+  const w = compositedCanvas.width;
+  const h = compositedCanvas.height;
+  resultCanvas.width = w;
+  resultCanvas.height = h;
+  rctx.clearRect(0, 0, w, h);
+
+  if (selectedColor !== 'transparent') {
+    rctx.fillStyle = selectedColor;
+    rctx.fillRect(0, 0, w, h);
+  }
+
+  const scale = zoomPct / 100;
+  const dw = w * scale;
+  const dh = h * scale;
+  const dx = (w - dw) / 2 + (offsetXPct / 100) * w;
+  const dy = (h - dh) / 2 + (offsetYPct / 100) * h;
+  rctx.drawImage(compositedCanvas, dx, dy, dw, dh);
+}
+
+// Composite result canvas
+function renderResult() {
+  if (!sourceData || !maskData) return;
+
+  const w = originalCanvas.width;
+  const h = originalCanvas.height;
+  compositedCanvas.width = w;
+  compositedCanvas.height = h;
+
+  const feather = Number($('feather').value);
+  const brightness = Number($('brightness').value);
+  const contrast = Number($('contrast').value);
+  const aggressive = Number($('aggression').value) / 100;
+  const soft = $('softMask').checked;
+  const isTransparent = selectedColor === 'transparent';
+  const bgRgb = COLOR_RGB[selectedColor] || COLOR_RGB['#d90016'];
+
+  // Prepare feathered mask
+  const mCanvas = document.createElement('canvas');
+  mCanvas.width = w;
+  mCanvas.height = h;
+  const mctx = mCanvas.getContext('2d', { willReadFrequently: true });
+  mctx.putImageData(maskData, 0, 0);
+
+  if (feather > 0) {
+    const blur = document.createElement('canvas');
+    blur.width = w;
+    blur.height = h;
+    const bc = blur.getContext('2d');
+    bc.filter = `blur(${feather}px)`;
+    bc.drawImage(mCanvas, 0, 0);
+    mctx.clearRect(0, 0, w, h);
+    mctx.drawImage(blur, 0, 0);
+  }
+
+  const md = mctx.getImageData(0, 0, w, h).data;
+  const src = sourceData.data;
+  const out = cctx.createImageData(w, h);
+  const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+
+  for (let i = 0; i < src.length; i += 4) {
+    let a = md[i] / 255;
+    if (soft) {
+      const low = 0.025 + aggressive * 0.2;
+      const high = Math.max(low + 0.08, 0.78 + aggressive * 0.18);
+      a = Math.max(0, Math.min(1, (a - low) / (high - low)));
+      a = a * a * (3 - 2 * a);
+    } else {
+      a = a > (0.42 + aggressive * 0.25) ? 1 : 0;
+    }
+
+    for (let k = 0; k < 3; k++) {
+      let fg = src[i + k];
+      fg = Math.max(0, Math.min(255, factor * (fg - 128) + 128 + brightness));
+      out.data[i + k] = isTransparent ? fg : Math.round(fg * a + bgRgb[k] * (1 - a));
+    }
+    out.data[i + 3] = isTransparent ? Math.round(255 * a) : 255;
+  }
+
+  cctx.putImageData(out, 0, 0);
+  drawTransformedResult();
+
+  resultStage.hidden = false;
+  $('emptyResult').hidden = true;
+  guideOverlay.hidden = !$('guideToggle').checked;
+  $('resultMeta').textContent = `${w} × ${h} px`;
+  $('saveJpgBtn').disabled = false;
+  $('savePngBtn').disabled = false;
+  $('previewA4Btn').disabled = false;
+  $('printBtn').disabled = false;
+}
+
+// Reset workspace
+$('resetBtn').addEventListener('click', () => {
+  fileInput.value = '';
+  sourceData = null;
+  maskData = null;
+  resetPosition();
+  originalCanvas.hidden = true;
+  resultStage.hidden = true;
+  $('emptyOriginal').hidden = false;
+  $('emptyResult').hidden = false;
+  $('processBtn').disabled = true;
+  $('reapplyBtn').disabled = true;
+  $('saveJpgBtn').disabled = true;
+  $('savePngBtn').disabled = true;
+  $('previewA4Btn').disabled = true;
+  $('printBtn').disabled = true;
+  $('originalMeta').textContent = 'Belum ada foto';
+  $('resultMeta').textContent = 'Pratinjau';
+  $('dimsHint').textContent = 'JPG / PNG / WEBP • Maks. 12 MB • Bisa drag & drop';
+  setStatus('Siap. Pilih foto, lalu jalankan AI untuk memisahkan subjek dari latar.', 0);
+});
+
+// Size selector click handler (2x3, 3x4, 4x6, passport)
+document.querySelectorAll('.size-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const nextSize = btn.dataset.size;
+    if (!nextSize || !SIZE_RATIOS_CM[nextSize]) return;
+    selectedSize = nextSize;
+    document.querySelectorAll('.size-btn').forEach((item) => {
+      item.classList.toggle('active', item === btn);
+    });
+    if ($('a4LayoutSelect').value === 'single') {
+      $('a4ModalSubtitle').textContent = `Satuan Otomatis (${selectedSize.toUpperCase()}) • 210 × 297 mm • 300 DPI (2480 × 3508 px)`;
+    }
+    setStatus(`Ukuran foto dipilih: ${btn.textContent.trim()}.`);
+  });
+});
+
+// Sized canvas export helper
+const SIZE_RATIOS_CM = {
+  '2x3': [2, 3],
+  '3x4': [3, 4],
+  '4x6': [4, 6],
+  passport: [3.5, 4.5]
+};
+
+function makeSizedCanvas(transparent = false, sizeKey = selectedSize) {
+  const [rw, rh] = SIZE_RATIOS_CM[sizeKey] || SIZE_RATIOS_CM['3x4'];
+  const dpi = 300;
+  const w = Math.round((rw / 2.54) * dpi);
+  const h = Math.round((rh / 2.54) * dpi);
+
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  if (!transparent) {
+    ctx.fillStyle = selectedColor === 'transparent' ? '#ffffff' : selectedColor;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  const srcW = compositedCanvas.width || resultCanvas.width;
+  const srcH = compositedCanvas.height || resultCanvas.height;
+  const scale = zoomPct / 100;
+
+  if ($('fit').value === 'contain') {
+    const baseS = Math.min(w / srcW, h / srcH);
+    const dw = srcW * baseS * scale;
+    const dh = srcH * baseS * scale;
+    const dx = (w - dw) / 2 + (offsetXPct / 100) * w;
+    const dy = (h - dh) / 2 + (offsetYPct / 100) * h;
+    ctx.drawImage(compositedCanvas, dx, dy, dw, dh);
+  } else {
+    const baseS = Math.max(w / srcW, h / srcH);
+    const dw = srcW * baseS * scale;
+    const dh = srcH * baseS * scale;
+    const dx = (w - dw) / 2 + (offsetXPct / 100) * w;
+    const dy = (h - dh) / 2 + (offsetYPct / 100) * h;
+    ctx.drawImage(compositedCanvas, dx, dy, dw, dh);
+  }
+  return c;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
+}
+
+$('saveJpgBtn').addEventListener('click', () => {
+  if (!maskData) return;
+  makeSizedCanvas(false).toBlob((blob) => {
+    if (blob) downloadBlob(blob, `ardi-studio-${selectedSize}-300dpi.jpg`);
+  }, 'image/jpeg', 0.96);
+});
+
+$('savePngBtn').addEventListener('click', () => {
+  if (!maskData) return;
+  makeSizedCanvas(true).toBlob((blob) => {
+    if (blob) downloadBlob(blob, `ardi-studio-${selectedSize}-transparan.png`);
+  }, 'image/png');
+});
+
+// Helper: draw photo (optionally rotated 90° around center) + optional thin cut lines
+function drawPlacement(ctx, imgCanvas, x, y, w, h, rotate90, showCutLines) {
+  ctx.save();
+  if (rotate90) {
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(imgCanvas, -h / 2, -w / 2, h, w);
+  } else {
+    ctx.drawImage(imgCanvas, x, y, w, h);
+  }
+  ctx.restore();
+
+  if (showCutLines) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.restore();
+  }
+}
+
+// Generate A4 sheet canvas (210×297 mm @ 300 DPI = 2480×3508 px)
+function buildA4Canvas() {
+  const layout = $('a4LayoutSelect').value;
+  const showCutLines = $('cutLinesToggle').checked;
+  const paper = document.createElement('canvas');
+  paper.width = 2480;
+  paper.height = 3508;
+  const ctx = paper.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, paper.width, paper.height);
+
+  const pxPerMm = 300 / 25.4;
+  const margin = 5 * pxPerMm;
+  const gap = 2 * pxPerMm;
+
+  if (layout === 'paket1') {
+    const p46 = makeSizedCanvas(false, '4x6');
+    const p34 = makeSizedCanvas(false, '3x4');
+    const p23 = makeSizedCanvas(false, '2x3');
+
+    const w46L = 60 * pxPerMm, h46L = 40 * pxPerMm;
+    const w34P = 30 * pxPerMm, h34P = 40 * pxPerMm;
+    const w23L = 30 * pxPerMm, h23L = 20 * pxPerMm;
+
+    let x = margin;
+    const y = margin;
+
+    // Top row left: 2× 4×6 rotated 90° (60×40 mm landscape) side by side
+    for (let i = 0; i < 2; i++) {
+      drawPlacement(ctx, p46, x, y, w46L, h46L, true, showCutLines);
+      x += w46L + gap;
+    }
+    // Top row middle: 2× 3×4 upright (30×40 mm portrait) side by side
+    for (let i = 0; i < 2; i++) {
+      drawPlacement(ctx, p34, x, y, w34P, h34P, false, showCutLines);
+      x += w34P + gap;
+    }
+    // Top row right: 2× 2×3 rotated 90° (30×20 mm landscape) stacked vertically
+    for (let i = 0; i < 2; i++) {
+      drawPlacement(ctx, p23, x, y + i * (h23L + gap), w23L, h23L, true, showCutLines);
+    }
+  } else if (layout === 'paket2') {
+    const p46 = makeSizedCanvas(false, '4x6');
+    const p34 = makeSizedCanvas(false, '3x4');
+    const p23 = makeSizedCanvas(false, '2x3');
+
+    const w46P = 40 * pxPerMm, h46P = 60 * pxPerMm;
+    const w34L = 40 * pxPerMm, h34L = 30 * pxPerMm;
+    const w23L = 30 * pxPerMm, h23L = 20 * pxPerMm;
+
+    // Left/middle top row: 4× 4×6 upright (40×60 mm) side by side
+    for (let i = 0; i < 4; i++) {
+      drawPlacement(ctx, p46, margin + i * (w46P + gap), margin, w46P, h46P, false, showCutLines);
+    }
+    // Left/middle second row: 4× 3×4 rotated 90° (40×30 mm) side by side
+    const row2Y = margin + h46P + gap;
+    for (let i = 0; i < 4; i++) {
+      drawPlacement(ctx, p34, margin + i * (w34L + gap), row2Y, w34L, h34L, true, showCutLines);
+    }
+    // Right column: 4× 2×3 rotated 90° (30×20 mm) stacked vertically
+    const rightColX = margin + 4 * (w46P + gap);
+    for (let i = 0; i < 4; i++) {
+      drawPlacement(ctx, p23, rightColX, margin + i * (h23L + gap), w23L, h23L, true, showCutLines);
+    }
+  } else {
+    // Satuan (Otomatis)
+    const photo = makeSizedCanvas(false, selectedSize);
+    const singleMargin = 8 * pxPerMm;
+    const singleGap = 4 * pxPerMm;
+    let pw = photo.width;
+    let ph = photo.height;
+    if (pw > paper.width - 2 * singleMargin) {
+      const s = (paper.width - 2 * singleMargin) / pw;
+      pw *= s;
+      ph *= s;
+    }
+    const cols = Math.max(1, Math.floor((paper.width - 2 * singleMargin + singleGap) / (pw + singleGap)));
+    const rows = Math.max(1, Math.floor((paper.height - 2 * singleMargin + singleGap) / (ph + singleGap)));
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const xx = singleMargin + col * (pw + singleGap);
+        const yy = singleMargin + r * (ph + singleGap);
+        if (yy + ph <= paper.height - singleMargin) {
+          drawPlacement(ctx, photo, xx, yy, pw, ph, false, showCutLines);
+        }
+      }
+    }
+  }
+
+  return paper;
+}
+
+function printA4Sheet() {
+  if (!maskData) return;
+  const paper = buildA4Canvas();
+  const dataUrl = paper.toDataURL('image/jpeg', 0.95);
+  const win = window.open('', '_blank');
+  if (!win) {
+    setStatus('Popup diblokir oleh browser. Izinkan popup untuk membuka lembar cetak A4.');
+    return;
+  }
+
+  const html = `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cetak A4 - Ardi Studio Pro AI</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  img { width: 210mm; height: 297mm; display: block; object-fit: contain; }
+  .toolbar {
+    position: fixed; top: 12px; right: 12px; display: flex; gap: 8px;
+    background: rgba(7, 17, 31, 0.85); padding: 8px 10px; border-radius: 10px;
+    font-family: system-ui, sans-serif;
+  }
+  .toolbar button {
+    border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 600;
+    cursor: pointer; background: #087cf0; color: #fff;
+  }
+  @media print { .toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">Cetak Sekarang</button>
+    <button type="button" style="background:#334155" onclick="window.close()">Tutup</button>
+  </div>
+  <img id="sheet" src="${dataUrl}" alt="Lembar Cetak A4">
+  <script>
+    const img = document.getElementById('sheet');
+    function triggerPrint() {
+      setTimeout(function () { window.focus(); window.print(); }, 350);
+    }
+    if (img.complete) triggerPrint();
+    else img.onload = triggerPrint;
+  <\/script>
+</body>
+</html>`;
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+}
+
+// A4 Preview Modal logic
+const a4Modal = $('a4Modal');
+const a4PreviewImg = $('a4PreviewImg');
+
+function closeA4Modal() {
+  if (!a4Modal) return;
+  a4Modal.classList.remove('open');
+  if (a4PreviewImg) a4PreviewImg.removeAttribute('src');
+}
+
+$('previewA4Btn').addEventListener('click', () => {
+  if (!maskData) return;
+  const layout = $('a4LayoutSelect').value;
+  const label = layout === 'paket1'
+    ? 'Paket 1 (2× 4×6, 2× 3×4, 2× 2×3)'
+    : layout === 'paket2'
+      ? 'Paket 2 (4× 4×6, 4× 3×4, 4× 2×3)'
+      : `Satuan Otomatis (${selectedSize.toUpperCase()})`;
+  $('a4ModalSubtitle').textContent = `${label} • 210 × 297 mm • 300 DPI (2480 × 3508 px)`;
+
+  const paper = buildA4Canvas();
+  // Use toDataURL so the preview renders reliably even inside sandboxed iframes
+  a4PreviewImg.src = paper.toDataURL('image/jpeg', 0.92);
+  a4Modal.classList.add('open');
+});
+
+$('closeA4Modal').addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeA4Modal();
+});
+a4Modal.addEventListener('click', (e) => {
+  if (e.target === a4Modal) closeA4Modal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && a4Modal.classList.contains('open')) closeA4Modal();
+});
+
+$('downloadA4JpgBtn').addEventListener('click', () => {
+  if (!maskData) return;
+  const layout = $('a4LayoutSelect').value;
+  buildA4Canvas().toBlob((blob) => {
+    if (blob) downloadBlob(blob, `ardi-studio-a4-${layout}-300dpi.jpg`);
+  }, 'image/jpeg', 0.96);
+});
+
+$('modalPrintA4Btn').addEventListener('click', printA4Sheet);
+$('printBtn').addEventListener('click', printA4Sheet);
+</script>
+</body>
+</html>
