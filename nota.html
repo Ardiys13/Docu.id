@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nota Digital - BERKAH FOTOCOPY</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas untuk Export / Share PNG ke WhatsApp -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts: Montserrat, Open Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&family=Open+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Styling dasar aplikasi bergaya iOS */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+            background-color: #F2F2F7;
+            color: #1C1C1E;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .ios-glass {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .ios-card {
+            background: #FFFFFF;
+            border-radius: 22px;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            box-shadow: 0 4px 20px -10px rgba(0, 0, 0, 0.06);
+        }
+
+        .ios-input {
+            background: #F2F2F7;
+            border: 1.5px solid transparent;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .ios-input:focus {
+            background: #FFFFFF;
+            border-color: #007AFF;
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+        }
+
+        .ios-btn {
+            transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.2s ease;
+            cursor: pointer;
+        }
+        .ios-btn:active {
+            transform: scale(0.96);
+            opacity: 0.88;
+        }
+
+        /* Toggle Switch ala iOS */
+        .ios-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+        .ios-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .ios-slider {
+            position: absolute;
+            inset: 0;
+            cursor: pointer;
+            background-color: #E5E5EA;
+            border-radius: 9999px;
+            transition: 0.25s ease;
+        }
+        .ios-slider:before {
+            content: "";
+            position: absolute;
+            height: 24px;
+            width: 24px;
+            left: 2px;
+            bottom: 2px;
+            background-color: #FFFFFF;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: 0.25s ease;
+        }
+        .ios-switch input:checked + .ios-slider {
+            background-color: #34C759;
+        }
+        .ios-switch input:checked + .ios-slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Tema Gelap (iOS Dark Mode) - Tidak memengaruhi kertas nota */
+        body.dark-mode {
+            background-color: #000000;
+            color: #F2F2F7;
+        }
+        body.dark-mode .ios-glass {
+            background: rgba(28, 28, 30, 0.85);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        body.dark-mode .ios-card {
+            background: #1C1C1E;
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+        }
+        body.dark-mode .ios-input {
+            background: #2C2C2E;
+            color: #FFFFFF;
+        }
+        body.dark-mode .ios-input::placeholder {
+            color: #8E8E93;
+        }
+        body.dark-mode .ios-input:focus {
+            background: #3A3A3C;
+            border-color: #0A84FF;
+        }
+        body.dark-mode .ios-slider {
+            background-color: #39393D;
+        }
+        body.dark-mode .editor-row-card {
+            background: #2C2C2E;
+        }
+        body.dark-mode .editor-row-input {
+            background: #1C1C1E;
+            color: #FFFFFF;
+        }
+        body.dark-mode .editor-row-badge {
+            background: #1C1C1E;
+            color: #AEAEB2;
+        }
+        body.dark-mode #printModeSelect,
+        body.dark-mode #themeToggleBtn {
+            background: #2C2C2E;
+            color: #FFFFFF;
+        }
+        body.dark-mode .dark-text-white {
+            color: #FFFFFF !important;
+        }
+        body.dark-mode .dark-text-muted {
+            color: #98989D !important;
+        }
+        body.dark-mode .dark-divider {
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        body.dark-mode .dark-hover:hover {
+            background-color: rgba(255, 255, 255, 0.06) !important;
+        }
+
+        /* ======================================================
+           DESAIN NOTA PERSIS DARI KODE ANDA (A6: 105 x 148 mm)
+        ====================================================== */
+        .nota-container {
+            width: 105mm;
+            height: 148mm;
+            background-color: #ffffff !important;
+            padding: 5mm 6mm 6mm 6mm;
+            box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.22);
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            font-family: 'Montserrat', 'Open Sans', sans-serif;
+            color: #222 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* ===== HEADER ===== */
+        .nota-container .header {
+            display: flex;
+            align-items: center;
+            gap: 2.8mm;
+            margin-bottom: 2.5mm;
+        }
+        .nota-container .header-logo svg {
+            width: 12.5mm;
+            height: 14mm;
+            display: block;
+        }
+        .nota-container .header-text {
+            flex: 1;
+        }
+        .nota-container .header-text h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 16pt;
+            font-weight: 800;
+            letter-spacing: 0.2pt;
+            line-height: 1.05;
+            color: #222;
+            margin: 0 0 0.8mm 0;
+        }
+        .nota-container .header-text p {
+            font-size: 8.2pt;
+            font-weight: 600;
+            line-height: 1.25;
+            color: #222;
+            margin: 0;
+        }
+
+        /* ===== SERVICE ICONS ===== */
+        .nota-container .services {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 2.5mm;
+            padding: 0 0.5mm;
+        }
+        .nota-container .service-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1mm;
+        }
+        .nota-container .service-item svg {
+            height: 9.5mm;
+            width: auto;
+            display: block;
+        }
+        .nota-container .service-item span {
+            font-size: 5.5pt;
+            font-weight: 700;
+            letter-spacing: 0.1pt;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        /* ===== CUSTOMER & TANGGAL BOX ===== */
+        .nota-container .info-box {
+            border: 0.35mm solid #555;
+            padding: 1.8mm 2.5mm;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 2.2mm;
+            font-size: 8pt;
+            font-weight: 600;
+            color: #222;
+        }
+        .nota-container .info-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 1.5mm;
+        }
+        .nota-container .info-group.customer {
+            width: 58%;
+        }
+        .nota-container .info-group.tanggal {
+            width: 40%;
+            justify-content: flex-end;
+        }
+        .nota-container .info-line {
+            flex: 1;
+            border-bottom: 0.35mm solid #222;
+            min-height: 3.6mm;
+            margin-bottom: 0.4mm;
+            padding: 0 1mm;
+            font-size: 7.5pt;
+            font-weight: 700;
+            line-height: 1.1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .nota-container .info-group.tanggal .info-line {
+            text-align: center;
+        }
+
+        /* ===== TABEL BARANG ===== */
+        .nota-container .table-wrapper {
+            position: relative;
+            margin-bottom: 3mm;
+        }
+        .nota-container table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 0.35mm solid #555;
+            position: relative;
+            z-index: 2;
+            background: transparent;
+        }
+        .nota-container th,
+        .nota-container td {
+            border: 0.35mm solid #555;
+            text-align: center;
+            color: #222;
+            padding: 0 1.4mm;
+        }
+        .nota-container th {
+            height: 8mm;
+            font-size: 8pt;
+            font-weight: 600;
+        }
+        .nota-container td {
+            font-size: 7.4pt;
+            font-weight: 600;
+            line-height: 1.15;
+        }
+        .nota-container .col-qty { width: 10%; text-align: center; }
+        .nota-container .col-nama { width: 50%; text-align: left; }
+        .nota-container .col-harga { width: 20%; text-align: right; }
+        .nota-container .col-jumlah { width: 20%; text-align: right; }
+
+        /* Watermark di tengah tabel */
+        .nota-container .watermark {
+            position: absolute;
+            top: 53%;
+            left: 50%;
+            transform: translate(-50%, -44%);
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0.23;
+            pointer-events: none;
+            user-select: none;
+        }
+        .nota-container .watermark svg {
+            width: 22mm;
+            height: 22mm;
+            margin-bottom: 0.5mm;
+        }
+        .nota-container .watermark .wm-title {
+            font-size: 22pt;
+            font-weight: 800;
+            line-height: 0.95;
+            letter-spacing: 0.4pt;
+            color: #222;
+        }
+        .nota-container .watermark .wm-sub {
+            font-size: 16.5pt;
+            font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: 0.4pt;
+            color: #222;
+        }
+
+        /* ===== TOTAL BOX ===== */
+        .nota-container .total-row {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 2mm;
+            margin-bottom: 4mm;
+        }
+        .nota-container .total-label {
+            font-size: 8.5pt;
+            font-weight: 700;
+            color: #222;
+        }
+        .nota-container .total-box {
+            min-width: 24mm;
+            height: 9.2mm;
+            border: 0.35mm solid #555;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 1.8mm;
+            font-size: 8pt;
+            font-weight: 700;
+            color: #222;
+        }
+
+        /* ===== FOOTER & TANDA TANGAN ===== */
+        .nota-container .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-top: 4mm;
+            position: relative;
+            flex: 1;
+        }
+        .nota-container .sign-col {
+            width: 34mm;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 19mm;
+            position: relative;
+            z-index: 2;
+        }
+        .nota-container .sign-title {
+            font-size: 8pt;
+            font-weight: 600;
+            color: #222;
+        }
+        .nota-container .sign-dots {
+            font-size: 7.5pt;
+            letter-spacing: 0.6pt;
+            color: #222;
+            font-weight: 700;
+        }
+
+        /* ===== STEMPEL UNGU ===== */
+        .nota-container .stamp-overlay {
+            position: absolute;
+            right: 6mm;
+            top: -3.5mm;
+            width: 32mm;
+            height: 32mm;
+            transform: rotate(-14deg);
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* Grid 4 Nota untuk cetak A4 */
+        .print-grid-4 {
+            display: none;
+        }
+
+        /* Toast Notification */
+        #toastMsg {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* ===== PRINT SETTINGS: POJOK KIRI ATAS A4 (1 LEMBAR PAS) ===== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+            html, body, body.dark-mode {
+                width: 210mm !important;
+                height: 297mm !important;
+                min-height: 0 !important;
+                display: block !important;
+                overflow: hidden !important;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            main {
+                display: block !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-wrapper {
+                display: block !important;
+                position: relative !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .single-preview-wrap {
+                display: block !important;
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            .nota-container {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                border-right: 0.25mm dashed #94a3b8;
+                border-bottom: 0.25mm dashed #94a3b8;
+                page-break-after: avoid;
+                page-break-inside: avoid;
+            }
+            body.print-mode-grid4 .single-preview-wrap {
+                display: none !important;
+            }
+            body.print-mode-grid4 .print-grid-4 {
+                display: grid !important;
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                grid-template-columns: 105mm 105mm;
+                grid-template-rows: 148mm 148mm;
+                width: 210mm !important;
+                height: 296mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.print-mode-grid4 .print-grid-4 .nota-container {
+                border: 0.2mm dashed #cbd5e1 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Navigasi iOS Frosted Glass -->
+    <header class="no-print ios-glass sticky top-0 z-40 px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-[13px] bg-[#007AFF] text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="printer" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 dark-text-white leading-tight text-[15px] sm:text-base tracking-tight">Berkah Fotocopy</h1>
+                    <p class="text-[11px] text-slate-500 dark-text-muted hidden sm:block">Nota Digital A6 (Pojok A4) • Maks. 10 Baris</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button type="button" id="themeToggleBtn" onclick="toggleTheme()" title="Mode Gelap / Terang" class="ios-btn w-9 h-9 inline-flex items-center justify-center rounded-full bg-[#E5E5EA]/70 hover:bg-[#E5E5EA] text-slate-800 transition-colors">
+                    <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+                <select id="printModeSelect" onchange="updatePrintMode()" class="text-xs sm:text-sm font-medium text-slate-800 bg-[#E5E5EA]/70 hover:bg-[#E5E5EA] border-0 rounded-full px-3.5 py-2 focus:ring-2 focus:ring-[#007AFF] outline-none cursor-pointer transition-colors">
+                    <option value="single">1 Nota (Pojok Kiri Atas A4)</option>
+                    <option value="grid4">4 Nota di 1 Kertas A4</option>
+                </select>
+                <button type="button" onclick="resetNota()" class="ios-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#E5E5EA]/70 hover:bg-[#E5E5EA] text-slate-800 text-xs sm:text-sm font-semibold">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+                <button type="button" onclick="exportNotaPng(false)" title="Simpan sebagai gambar PNG" class="ios-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#5856D6] hover:bg-[#4B49C6] text-white text-xs sm:text-sm font-semibold shadow-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Simpan PNG</span>
+                </button>
+                <button type="button" onclick="exportNotaPng(true)" title="Bagikan gambar PNG ke WhatsApp" class="ios-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs sm:text-sm font-semibold shadow-sm">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                    <span>Share WA</span>
+                </button>
+                <button type="button" onclick="printNota()" class="ios-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white text-xs sm:text-sm font-semibold shadow-sm">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Cetak</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Kolom Kiri: Form Editor -->
+        <section class="no-print lg:col-span-5 xl:col-span-5 space-y-5">
+
+            <!-- Data Transaksi -->
+            <div class="space-y-1.5">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark-text-muted px-3">Informasi Nota</h2>
+                <div class="ios-card p-4 space-y-3">
+                    <div>
+                        <label for="customerInput" class="block text-xs font-semibold text-slate-500 dark-text-muted mb-1">Customer / Pelanggan</label>
+                        <input id="customerInput" type="text" placeholder="Nama customer (opsional)" oninput="renderNota()" class="ios-input w-full">
+                    </div>
+                    <div>
+                        <label for="dateInput" class="block text-xs font-semibold text-slate-500 dark-text-muted mb-1">Tanggal</label>
+                        <input id="dateInput" type="date" oninput="renderNota()" class="ios-input w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Barang / Jasa -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between px-3">
+                    <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark-text-muted">Daftar Barang (<span id="rowCountLabel">5</span>/10)</h2>
+                    <button type="button" id="addRowBtn" onclick="addRow()" class="ios-btn inline-flex items-center gap-1 text-xs font-semibold text-[#007AFF] hover:opacity-80">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        Tambah Baris
+                    </button>
+                </div>
+                <div class="ios-card p-3.5 space-y-2.5">
+                    <div id="editorRows" class="space-y-2 max-h-[420px] overflow-y-auto pr-0.5"></div>
+                    <div class="pt-3 border-t border-slate-100 dark-divider flex items-center justify-between px-1">
+                        <span class="text-xs font-semibold text-slate-500 dark-text-muted">Total Sementara</span>
+                        <span id="editorTotal" class="text-xl font-bold tracking-tight text-slate-900 dark-text-white">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opsi Cetak -->
+            <div class="space-y-1.5">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark-text-muted px-3">Opsi Cetak</h2>
+                <div class="ios-card divide-y divide-slate-100 dark-divider overflow-hidden">
+                    <label class="flex items-center justify-between px-4 py-3 cursor-pointer select-none hover:bg-slate-50/70 dark-hover transition-colors">
+                        <span class="text-[14px] font-medium text-slate-800 dark-text-white">Stempel Digital Ungu</span>
+                        <span class="ios-switch">
+                            <input type="checkbox" id="toggleStamp" checked onchange="renderNota()">
+                            <span class="ios-slider"></span>
+                        </span>
+                    </label>
+                    <label class="flex items-center justify-between px-4 py-3 cursor-pointer select-none hover:bg-slate-50/70 dark-hover transition-colors">
+                        <span class="text-[14px] font-medium text-slate-800 dark-text-white">Watermark Tabel</span>
+                        <span class="ios-switch">
+                            <input type="checkbox" id="toggleWatermark" checked onchange="renderNota()">
+                            <span class="ios-slider"></span>
+                        </span>
+                    </label>
+                    <label class="flex items-center justify-between px-4 py-3 cursor-pointer select-none hover:bg-slate-50/70 dark-hover transition-colors">
+                        <span class="text-[14px] font-medium text-slate-800 dark-text-white">Prefix "Rp" pada Total</span>
+                        <span class="ios-switch">
+                            <input type="checkbox" id="toggleRpPrefix" checked onchange="renderNota()">
+                            <span class="ios-slider"></span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kolom Kanan: Live Preview Nota Persis Desain Anda -->
+        <section class="print-wrapper lg:col-span-7 xl:col-span-7 flex flex-col items-center">
+            <div class="no-print w-full max-w-[105mm] flex items-center justify-between mb-2.5 px-1">
+                <span class="text-xs font-semibold text-slate-500 dark-text-muted uppercase tracking-wider">Preview Nota (A6)</span>
+                <span class="text-[11px] font-medium text-slate-500 dark-text-muted bg-black/5 dark:bg-white/10 px-2.5 py-0.5 rounded-full">105 × 148 mm</span>
+            </div>
+
+            <!-- Preview 1 Nota -->
+            <div class="single-preview-wrap w-full flex justify-center overflow-x-auto pb-4">
+                <div id="notaPaper" class="nota-container">
+                    <!-- Konten Nota dirender oleh JS -->
+                </div>
+            </div>
+
+            <!-- Container Cetak 4 Nota di 1 Kertas A4 -->
+            <div id="printGrid4" class="print-grid-4"></div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notifikasi -->
+    <div id="toastMsg" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg pointer-events-none opacity-0 translate-y-2">
+        Gambar berhasil disimpan
+    </div>
+
+    <script>
+        let rows = [
+            { qty: '', name: '', price: '' },
+            { qty: '', name: '', price: '' },
+            { qty: '', name: '', price: '' },
+            { qty: '', name: '', price: '' },
+            { qty: '', name: '', price: '' }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            setTodayDate();
+            renderEditorRows();
+            renderNota();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+
+        function showToast(text) {
+            const el = document.getElementById('toastMsg');
+            if (!el) return;
+            el.textContent = text;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            el.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                el.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem('berkah_theme');
+            if (saved === 'dark') document.body.classList.add('dark-mode');
+            updateThemeIcon();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('berkah_theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+            updateThemeIcon();
+        }
+
+        function updateThemeIcon() {
+            const isDark = document.body.classList.contains('dark-mode');
+            const btn = document.getElementById('themeToggleBtn');
+            if (btn) {
+                btn.innerHTML = isDark
+                    ? '<i data-lucide="sun" class="w-4 h-4 text-[#FFD60A]"></i>'
+                    : '<i data-lucide="moon" class="w-4 h-4"></i>';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
+        function setTodayDate() {
+            const dateEl = document.getElementById('dateInput');
+            if (!dateEl) return;
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            dateEl.value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatRupiahNumber(num) {
+            if (!num && num !== 0) return '';
+            return Number(num).toLocaleString('id-ID');
+        }
+
+        function formatDisplayDate(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function addRow() {
+            if (rows.length >= 10) return;
+            rows.push({ qty: '', name: '', price: '' });
+            renderEditorRows();
+            renderNota();
+        }
+
+        function removeRow(index) {
+            if (rows.length <= 1) {
+                rows[0] = { qty: '', name: '', price: '' };
+            } else {
+                rows.splice(index, 1);
+            }
+            renderEditorRows();
+            renderNota();
+        }
+
+        function updateRow(index, field, value) {
+            if (!rows[index]) return;
+            rows[index][field] = value;
+            renderNota();
+        }
+
+        function resetNota() {
+            const customerEl = document.getElementById('customerInput');
+            if (customerEl) customerEl.value = '';
+            setTodayDate();
+            rows = [
+                { qty: '', name: '', price: '' },
+                { qty: '', name: '', price: '' },
+                { qty: '', name: '', price: '' },
+                { qty: '', name: '', price: '' },
+                { qty: '', name: '', price: '' }
+            ];
+            renderEditorRows();
+            renderNota();
+        }
+
+        function renderEditorRows() {
+            const container = document.getElementById('editorRows');
+            const countLabel = document.getElementById('rowCountLabel');
+            const addBtn = document.getElementById('addRowBtn');
+            if (!container) return;
+
+            if (countLabel) countLabel.textContent = String(rows.length);
+            if (addBtn) {
+                addBtn.disabled = rows.length >= 10;
+                addBtn.style.opacity = rows.length >= 10 ? '0.4' : '1';
+            }
+
+            container.innerHTML = rows.map((row, idx) => `
+                <div class="editor-row-card p-2 rounded-[16px] bg-[#F2F2F7]/80 flex items-center gap-1.5">
+                    <span class="editor-row-badge text-[11px] font-semibold text-slate-400 w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs">${idx + 1}</span>
+                    <input type="number" min="0" step="any" placeholder="Qty" value="${escapeHtml(row.qty)}" oninput="updateRow(${idx}, 'qty', this.value)" class="editor-row-input w-14 px-2 py-2 text-xs text-center font-medium bg-white border border-transparent focus:border-[#007AFF] rounded-xl outline-none">
+                    <input type="text" placeholder="Nama barang / jasa..." value="${escapeHtml(row.name)}" oninput="updateRow(${idx}, 'name', this.value)" class="editor-row-input flex-1 min-w-0 px-3 py-2 text-xs bg-white border border-transparent focus:border-[#007AFF] rounded-xl outline-none">
+                    <input type="number" min="0" placeholder="Harga" value="${escapeHtml(row.price)}" oninput="updateRow(${idx}, 'price', this.value)" class="editor-row-input w-24 px-2.5 py-2 text-xs font-medium bg-white border border-transparent focus:border-[#007AFF] rounded-xl outline-none">
+                    <button type="button" onclick="removeRow(${idx})" title="Hapus baris" class="ios-btn p-2 text-[#FF3B30] hover:bg-[#FF3B30]/10 rounded-full shrink-0">
+                        <i data-lucide="minus-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function updatePrintMode() {
+            const select = document.getElementById('printModeSelect');
+            const mode = select ? select.value : 'single';
+            document.body.classList.toggle('print-mode-grid4', mode === 'grid4');
+        }
+
+        function printNota() {
+            const select = document.getElementById('printModeSelect');
+            const mode = select ? select.value : 'single';
+
+            if (mode === 'grid4') {
+                const grid = document.getElementById('printGrid4');
+                const paper = document.getElementById('notaPaper');
+                if (grid && paper) {
+                    const html = paper.outerHTML;
+                    grid.innerHTML = html + html + html + html;
+                }
+            }
+            window.print();
+        }
+
+        async function exportNotaPng(shareToWa = false) {
+            const paper = document.getElementById('notaPaper');
+            if (!paper) return;
+            if (typeof html2canvas === 'undefined') {
+                showToast('Gagal memuat html2canvas. Periksa koneksi internet.');
+                return;
+            }
+
+            showToast('Sedang menyiapkan gambar PNG...');
+            const prevShadow = paper.style.boxShadow;
+            const prevRadius = paper.style.borderRadius;
+            paper.style.boxShadow = 'none';
+            paper.style.borderRadius = '0';
+
+            try {
+                const canvas = await html2canvas(paper, {
+                    scale: 3,
+                    backgroundColor: '#FFFFFF',
+                    useCORS: true,
+                    logging: false
+                });
+
+                paper.style.boxShadow = prevShadow;
+                paper.style.borderRadius = prevRadius;
+
+                const rawName = (document.getElementById('customerInput')?.value || 'Pelanggan')
+                    .trim()
+                    .replace(/[^a-zA-Z0-9_-]/g, '_');
+                const rawDate = (document.getElementById('dateInput')?.value || 'nota');
+                const fileName = `Nota_Berkah_Fotocopy_${rawName}_${rawDate}.png`;
+
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                if (!blob) throw new Error('Gagal membuat file PNG');
+
+                if (shareToWa && navigator.canShare && typeof File !== 'undefined') {
+                    const file = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'Nota BERKAH FOTOCOPY',
+                            text: 'Berikut nota transaksi dari BERKAH FOTOCOPY.'
+                        });
+                        showToast('Nota siap dikirim ke WhatsApp!');
+                        return;
+                    }
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast(shareToWa
+                    ? 'PNG terunduh! Silakan lampirkan ke WhatsApp.'
+                    : 'Nota PNG berhasil disimpan!');
+            } catch (err) {
+                paper.style.boxShadow = prevShadow;
+                paper.style.borderRadius = prevRadius;
+                showToast('Gagal membuat gambar PNG.');
+                console.error(err);
+            }
+        }
+
+        function buildNotaInnerHtml() {
+            const customer = (document.getElementById('customerInput')?.value || '').trim();
+            const rawDate = document.getElementById('dateInput')?.value || '';
+            const displayDate = formatDisplayDate(rawDate);
+            const showStamp = document.getElementById('toggleStamp')?.checked ?? true;
+            const showWatermark = document.getElementById('toggleWatermark')?.checked ?? true;
+            const showRpPrefix = document.getElementById('toggleRpPrefix')?.checked ?? true;
+
+            let grandTotal = 0;
+            const rowHeightMm = rows.length <= 5 ? 9.2 : rows.length <= 7 ? 7.0 : rows.length <= 8 ? 6.2 : 5.2;
+
+            const rowsHtml = rows.map(row => {
+                const qtyNum = parseFloat(row.qty);
+                const priceNum = parseFloat(row.price);
+                const hasQty = !isNaN(qtyNum) && qtyNum > 0;
+                const hasPrice = !isNaN(priceNum) && priceNum >= 0 && row.price !== '';
+                const lineTotal = (hasQty && hasPrice) ? qtyNum * priceNum : null;
+                if (lineTotal !== null) grandTotal += lineTotal;
+
+                return `
+                    <tr style="height: ${rowHeightMm}mm;">
+                        <td class="col-qty">${hasQty ? escapeHtml(qtyNum) : ''}</td>
+                        <td class="col-nama">${escapeHtml(row.name)}</td>
+                        <td class="col-harga">${hasPrice ? formatRupiahNumber(priceNum) : ''}</td>
+                        <td class="col-jumlah">${lineTotal !== null ? formatRupiahNumber(lineTotal) : ''}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const editorTotalEl = document.getElementById('editorTotal');
+            if (editorTotalEl) {
+                editorTotalEl.textContent = `Rp ${formatRupiahNumber(grandTotal)}`;
+            }
+
+            const totalText = grandTotal > 0
+                ? (showRpPrefix ? `Rp ${formatRupiahNumber(grandTotal)}` : formatRupiahNumber(grandTotal))
+                : '';
+
+            return `
+                <!-- HEADER -->
+                <div class="header">
+                    <div class="header-logo">
+                        <svg viewBox="0 0 120 130" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M36 22 L95 10 L95 18 L52 28 L36 22 Z" fill="#fff"/>
+                            <path d="M52 28 L95 28 L95 18"/>
+                            <rect x="28" y="30" width="76" height="8" rx="1"/>
+                            <rect x="28" y="38" width="74" height="80" rx="2"/>
+                            <path d="M28 54 L6 42 L8 37 L28 48"/>
+                            <rect x="52" y="42" width="44" height="16" rx="2"/>
+                            <rect x="57" y="45" width="22" height="10" rx="1"/>
+                            <circle cx="85" cy="48" r="1.2" fill="#222"/>
+                            <circle cx="90" cy="48" r="1.2" fill="#222"/>
+                            <circle cx="85" cy="52" r="1.2" fill="#222"/>
+                            <circle cx="90" cy="52" r="1.2" fill="#222"/>
+                            <line x1="28" y1="68" x2="102" y2="68"/>
+                            <line x1="28" y1="86" x2="102" y2="86"/>
+                            <line x1="28" y1="102" x2="102" y2="102"/>
+                            <path d="M54 73 H76 C76 78 72 80 65 80 C58 80 54 78 54 73 Z"/>
+                            <path d="M54 91 H76 C76 96 72 98 65 98 C58 98 54 96 54 91 Z"/>
+                            <path d="M54 106 H76 C76 111 72 113 65 113 C58 113 54 111 54 106 Z"/>
+                            <rect x="33" y="118" width="8" height="6" rx="2"/>
+                            <rect x="89" y="118" width="8" height="6" rx="2"/>
+                        </svg>
+                    </div>
+                    <div class="header-text">
+                        <h1>BERKAH FOTOCOPY</h1>
+                        <p>Jl. Raya Serang - Pertigaan Pasar Gorda</p>
+                        <p>HP: 0812-8455003 / 0817-217-835</p>
+                    </div>
+                </div>
+
+                <!-- BARIS IKON LAYANAN -->
+                <div class="services">
+                    <div class="service-item">
+                        <svg viewBox="0 0 110 110" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M35 20 L88 9 L88 16 L48 25 Z"/>
+                            <rect x="28" y="27" width="66" height="7" rx="1"/>
+                            <rect x="28" y="34" width="64" height="66" rx="2"/>
+                            <path d="M28 48 L8 37 L10 33 L28 43"/>
+                            <rect x="48" y="38" width="38" height="14" rx="1"/>
+                            <rect x="52" y="41" width="18" height="8" rx="1"/>
+                            <line x1="28" y1="60" x2="92" y2="60"/>
+                            <line x1="28" y1="75" x2="92" y2="75"/>
+                            <line x1="28" y1="88" x2="92" y2="88"/>
+                            <path d="M50 64 H70 C70 68 66 70 60 70 C54 70 50 68 50 64 Z"/>
+                            <path d="M50 79 H70 C70 83 66 85 60 85 C54 85 50 83 50 79 Z"/>
+                            <path d="M50 92 H70 C70 96 66 98 60 98 C54 98 50 96 50 92 Z"/>
+                        </svg>
+                        <span>FOTOCOPY</span>
+                    </div>
+
+                    <div class="service-item">
+                        <svg viewBox="0 0 100 90" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="8" y="18" width="84" height="62" rx="4"/>
+                            <rect x="15" y="25" width="70" height="48" rx="2"/>
+                            <path d="M16 64 L36 42 L56 62 L68 50 L84 68"/>
+                            <circle cx="57" cy="37" r="5"/>
+                            <line x1="26" y1="33" x2="36" y2="33"/>
+                            <line x1="30" y1="39" x2="40" y2="39"/>
+                        </svg>
+                        <span>CETAK FOTO</span>
+                    </div>
+
+                    <div class="service-item">
+                        <svg viewBox="0 0 100 95" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M26 30 V12 H66 L76 22 V30"/>
+                            <path d="M66 12 V22 H76"/>
+                            <rect x="10" y="30" width="80" height="38" rx="6"/>
+                            <circle cx="72" cy="44" r="3"/>
+                            <circle cx="81" cy="44" r="3"/>
+                            <path d="M24 68 V54 H76 V68"/>
+                            <rect x="28" y="59" width="44" height="28" fill="#fff"/>
+                            <line x1="36" y1="67" x2="64" y2="67"/>
+                            <line x1="36" y1="74" x2="58" y2="74"/>
+                            <line x1="36" y1="81" x2="62" y2="81"/>
+                        </svg>
+                        <span>PRINT</span>
+                    </div>
+
+                    <div class="service-item">
+                        <svg viewBox="0 0 85 95" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="18" y="10" width="54" height="76" rx="4"/>
+                            <line x1="65" y1="10" x2="65" y2="86"/>
+                            <path d="M12 18 H24 M12 29 H24 M12 40 H24 M12 51 H24 M12 62 H24 M12 73 H24"/>
+                            <circle cx="12" cy="18" r="2.5" fill="#222"/>
+                            <circle cx="12" cy="29" r="2.5" fill="#222"/>
+                            <circle cx="12" cy="40" r="2.5" fill="#222"/>
+                            <circle cx="12" cy="51" r="2.5" fill="#222"/>
+                            <circle cx="12" cy="62" r="2.5" fill="#222"/>
+                            <circle cx="12" cy="73" r="2.5" fill="#222"/>
+                            <rect x="33" y="25" width="24" height="14" rx="2"/>
+                        </svg>
+                        <span>JILID</span>
+                    </div>
+
+                    <div class="service-item">
+                        <svg viewBox="0 0 110 95" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="30" y="10" width="50" height="28"/>
+                            <rect x="10" y="38" width="90" height="32" rx="4"/>
+                            <line x1="10" y1="54" x2="100" y2="54"/>
+                            <circle cx="88" cy="46" r="3.5"/>
+                            <rect x="26" y="61" width="58" height="24" fill="#fff"/>
+                            <line x1="34" y1="70" x2="76" y2="70"/>
+                        </svg>
+                        <span>LAMINATING</span>
+                    </div>
+
+                    <div class="service-item">
+                        <svg viewBox="0 0 85 100" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 8 Q17 2 22 8 Q27 2 32 8 Q37 2 42 8 Q47 2 52 8 Q57 2 62 8 Q67 2 72 8 
+                                     Q79 13 72 18 Q79 23 72 28 Q79 33 72 38 Q79 43 72 48 Q79 53 72 58 Q79 63 72 68 Q79 73 72 78 Q79 83 72 88
+                                     Q67 94 62 88 Q57 94 52 88 Q47 94 42 88 Q37 94 32 88 Q27 94 22 88 Q17 94 12 88
+                                     Q5 83 12 78 Q5 73 12 68 Q5 63 12 58 Q5 53 12 48 Q5 43 12 38 Q5 33 12 28 Q5 23 12 18 Q5 13 12 8 Z" fill="#fff"/>
+                            <rect x="16" y="13" width="52" height="70" stroke-width="1.8"/>
+                            <text x="42" y="27" text-anchor="middle" font-size="9.5" font-weight="800" fill="#222" stroke="none">MATERAI</text>
+                            <text x="42" y="36" text-anchor="middle" font-size="7.5" font-weight="700" fill="#222" stroke="none">TEMPEL</text>
+                            <path d="M42 40 C36 40 34 45 36 52 L28 46 C26 52 30 60 36 62 L33 67 H51 L48 62 C54 60 58 52 56 46 L48 52 C50 45 48 40 42 40 Z" fill="#555" stroke="none"/>
+                            <rect x="20" y="69" width="44" height="11" stroke-width="1.5"/>
+                            <text x="42" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="#222" stroke="none">10000</text>
+                        </svg>
+                        <span>MATERAI</span>
+                    </div>
+
+                    <div class="service-item">
+                        <svg viewBox="0 0 65 95" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 12 H24 V66 L18 82 L12 66 Z"/>
+                            <line x1="12" y1="22" x2="24" y2="22"/>
+                            <line x1="18" y1="22" x2="18" y2="66"/>
+                            <line x1="12" y1="66" x2="24" y2="66"/>
+                            <path d="M38 14 C38 8 50 8 50 14 V66 L44 82 L38 66 Z"/>
+                            <path d="M50 22 H55 V42"/>
+                            <line x1="38" y1="66" x2="50" y2="66"/>
+                        </svg>
+                        <span>ATK</span>
+                    </div>
+                </div>
+
+                <!-- KOTAK CUSTOMER & TANGGAL -->
+                <div class="info-box">
+                    <div class="info-group customer">
+                        <span>Customer:</span>
+                        <div class="info-line">${escapeHtml(customer)}</div>
+                    </div>
+                    <div class="info-group tanggal">
+                        <span>Tanggal:</span>
+                        <div class="info-line">${escapeHtml(displayDate)}</div>
+                    </div>
+                </div>
+
+                <!-- TABEL ITEM & WATERMARK -->
+                <div class="table-wrapper">
+                    ${showWatermark ? `
+                    <div class="watermark">
+                        <svg viewBox="0 0 120 130" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M36 22 L95 10 L95 18 L52 28 L36 22 Z"/>
+                            <rect x="28" y="30" width="76" height="8" rx="1"/>
+                            <rect x="28" y="38" width="74" height="80" rx="2"/>
+                            <path d="M28 54 L6 42 L8 37 L28 48"/>
+                            <rect x="52" y="42" width="44" height="16" rx="2"/>
+                            <line x1="28" y1="68" x2="102" y2="68"/>
+                            <line x1="28" y1="86" x2="102" y2="86"/>
+                            <line x1="28" y1="102" x2="102" y2="102"/>
+                            <path d="M54 73 H76 C76 78 72 80 65 80 C58 80 54 78 54 73 Z"/>
+                            <path d="M54 91 H76 C76 96 72 98 65 98 C58 98 54 96 54 91 Z"/>
+                            <path d="M54 106 H76 C76 111 72 113 65 113 C58 113 54 111 54 106 Z"/>
+                        </svg>
+                        <div class="wm-title">BERKAH</div>
+                        <div class="wm-sub">FOTOCOPY</div>
+                    </div>` : ''}
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-qty">Qty</th>
+                                <th class="col-nama">Nama barang</th>
+                                <th class="col-harga">Harga</th>
+                                <th class="col-jumlah">Jumlah</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- TOTAL -->
+                <div class="total-row">
+                    <span class="total-label">TOTAL</span>
+                    <div class="total-box">${escapeHtml(totalText)}</div>
+                </div>
+
+                <!-- FOOTER: TANDA TERIMA, HORMAT SAYA & STEMPEL -->
+                <div class="footer">
+                    <div class="sign-col">
+                        <div class="sign-title">Tanda terima</div>
+                        <div class="sign-dots">........................</div>
+                    </div>
+
+                    <div class="sign-col">
+                        <div class="sign-title">Hormat saya</div>
+                        <div class="sign-dots">........................</div>
+                    </div>
+
+                    ${showStamp ? `
+                    <!-- Stempel Lingkaran Ungu -->
+                    <div class="stamp-overlay">
+                        <svg viewBox="0 0 240 240" width="100%" height="100%">
+                            <defs>
+                                <path id="topArc" d="M 38,120 A 82,82 0 1,1 202,120"/>
+                                <path id="bottomArc" d="M 32,120 A 88,88 0 0,0 208,120"/>
+                            </defs>
+                            <circle cx="120" cy="120" r="108" fill="none" stroke="#6b1d8c" stroke-width="5.5"/>
+                            <circle cx="120" cy="120" r="100" fill="none" stroke="#6b1d8c" stroke-width="1.8"/>
+                            <circle cx="120" cy="120" r="68" fill="none" stroke="#6b1d8c" stroke-width="2.2"/>
+                            <text fill="#6b1d8c" font-family="Montserrat, Arial, sans-serif" font-size="21.5" font-weight="800" letter-spacing="0.8">
+                                <textPath href="#topArc" startOffset="50%" text-anchor="middle">BERKAH FOTOCOPY</textPath>
+                            </text>
+                            <text fill="#6b1d8c" font-family="Montserrat, Arial, sans-serif" font-size="12.2" font-weight="700" letter-spacing="0.4">
+                                <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">JL. RAYA SERANG - PERTIGAAN PASAR GORDA</textPath>
+                            </text>
+                            <g transform="translate(75, 70) scale(0.75)" fill="none" stroke="#6b1d8c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M36 22 L95 10 L95 18 L52 28 L36 22 Z"/>
+                                <rect x="28" y="30" width="76" height="8" rx="1"/>
+                                <rect x="28" y="38" width="74" height="80" rx="2"/>
+                                <path d="M28 54 L6 42 L8 37 L28 48"/>
+                                <rect x="52" y="42" width="44" height="16" rx="2"/>
+                                <rect x="57" y="45" width="22" height="10" rx="1"/>
+                                <circle cx="85" cy="48" r="1.5" fill="#6b1d8c"/>
+                                <circle cx="90" cy="48" r="1.5" fill="#6b1d8c"/>
+                                <circle cx="85" cy="52" r="1.5" fill="#6b1d8c"/>
+                                <circle cx="90" cy="52" r="1.5" fill="#6b1d8c"/>
+                                <line x1="28" y1="68" x2="102" y2="68"/>
+                                <line x1="28" y1="86" x2="102" y2="86"/>
+                                <line x1="28" y1="102" x2="102" y2="102"/>
+                                <path d="M54 73 H76 C76 78 72 80 65 80 C58 80 54 78 54 73 Z"/>
+                                <path d="M54 91 H76 C76 96 72 98 65 98 C58 98 54 96 54 91 Z"/>
+                                <path d="M54 106 H76 C76 111 72 113 65 113 C58 113 54 111 54 106 Z"/>
+                            </g>
+                        </svg>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        function renderNota() {
+            const paper = document.getElementById('notaPaper');
+            if (!paper) return;
+            paper.innerHTML = buildNotaInnerHtml();
+        }
+    </script>
+</body>
+</html>
