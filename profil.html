@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comp Card Studio — 16 Template Model Top</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #b88a58;
+      --bg-app: #14171d;
+      --panel-bg: #1e232c;
+      --border: #2f3644;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    /* ================= SIDEBAR EDITOR ================= */
+    .editor-panel {
+      width: 345px;
+      min-width: 325px;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      height: 100vh;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+    }
+    .editor-header h2 { font-size: 16px; font-weight: 800; color: #fff; }
+    .editor-header p { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .panel-section {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .panel-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #cbd5e1;
+    }
+
+    /* KONTROL FOTO AKTIF */
+    .photo-control-box {
+      background: #14171d;
+      border: 1px solid #333b4a;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .photo-control-box .status { font-size: 11.5px; color: #e2e8f0; font-weight: 600; }
+    .photo-control-box .status span { color: var(--accent); }
+    .zoom-row { display: flex; align-items: center; gap: 8px; }
+    .zoom-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .zoom-val { font-size: 11px; font-weight: 700; min-width: 38px; text-align: right; color: #cbd5e1; }
+    .mini-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .btn-mini {
+      background: #282f3c; border: 1px solid #3a4355; color: #f8fafc;
+      padding: 6px 4px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .btn-mini:hover { background: #374151; }
+    .btn-mini:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* GRID PILIHAN TEMPLATE (16) */
+    .template-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .tpl-btn {
+      background: #282f3c; border: 1px solid #3a4355; color: #e2e8f0;
+      padding: 8px 7px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tpl-btn:hover { background: #333c4d; }
+    .tpl-btn.active { background: var(--accent); color: #111827; border-color: transparent; font-weight: 800; }
+
+    /* WARNA AKSEN */
+    .color-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .swatch {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid #fff3; cursor: pointer; transition: transform 0.15s;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    input[type="color"] { width: 28px; height: 24px; border: none; background: none; cursor: pointer; }
+
+    /* FORM INPUT DATA */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .form-group { display: flex; flex-direction: column; gap: 3px; }
+    .form-group.full { grid-column: span 2; }
+    .form-group label { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .form-group input {
+      background: #14171d; border: 1px solid #333b4a; color: #f8fafc;
+      padding: 6px 8px; border-radius: 6px; font-size: 11.5px; font-family: inherit; outline: none;
+    }
+    .form-group input:focus { border-color: var(--accent); }
+
+    .action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .btn {
+      border: none; padding: 9px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .btn-print { background: #10b981; color: #fff; grid-column: span 2; }
+    .btn-print:hover { background: #059669; }
+    .btn-reset { background: #334155; color: #f8fafc; }
+    .btn-reset:hover { background: #475569; }
+    .btn-save { background: #3b82f6; color: #fff; }
+    .btn-save:hover { background: #2563eb; }
+
+    /* ================= PREVIEW AREA ================= */
+    .preview-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: auto;
+      gap: 10px;
+    }
+    .hint { font-size: 12px; color: var(--text-muted); text-align: center; }
+
+    .card {
+      width: 1050px;
+      height: 742px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55);
+      transition: background 0.25s, color 0.25s;
+      background: #faf7f2;
+      color: #1f1f1f;
+      flex-shrink: 0;
+    }
+
+    /* ================= PHOTO SLOT (PAN & ZOOM ANTI-KEPOTONG) ================= */
+    .photo-slot {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .photo-slot.has-photo { cursor: grab; }
+    .photo-slot.dragging { cursor: grabbing; }
+    .photo-slot.selected {
+      outline: 3px solid var(--accent);
+      outline-offset: -3px;
+      z-index: 10;
+    }
+    .photo-slot img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      max-width: none !important;
+      max-height: none !important;
+      transform-origin: center center;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .photo-slot .placeholder {
+      text-align: center;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px;
+      pointer-events: none;
+    }
+    .photo-slot:not(.has-photo):hover::after {
+      content: "Klik Upload Foto";
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    /* SHARED DATA STYLES */
+    .brand-tag { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-weight: 700; color: var(--accent); }
+    .model-name { text-transform: uppercase; line-height: 1.05; font-weight: 700; }
+    .contact-info { font-size: 12px; line-height: 1.7; }
+    .section-title { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; font-weight: 700; color: var(--accent); }
+    .measure-list { list-style: none; }
+    .measure-list li { display: flex; justify-content: space-between; font-size: 12.5px; }
+
+    /* =====================================================
+       1. EDITORIAL SPLIT
+       ===================================================== */
+    .tpl-editorial { background: #faf7f2; color: #1f1f1f; display: grid; grid-template-columns: 310px 1fr; }
+    .tpl-editorial .info-box { background: #f0e8dc; padding: 40px 30px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #dfd3c3; }
+    .tpl-editorial .model-name { font-family: 'Cormorant Garamond', serif; font-size: 40px; margin: 8px 0 14px; }
+    .tpl-editorial .contact-info { border-top: 1px solid #cfc2b0; border-bottom: 1px solid #cfc2b0; padding: 12px 0; color: #444; }
+    .tpl-editorial .measure-list li { border-bottom: 1px dashed #d6c8b6; padding: 5px 0; }
+    .tpl-editorial .measure-list li span:last-child { font-weight: 700; }
+    .tpl-editorial .gallery { padding: 26px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.15fr 1fr; gap: 13px; }
+    .tpl-editorial .slot-1 { grid-column: span 2; }
+    .tpl-editorial .photo-slot { border-radius: 6px; }
+
+    /* =====================================================
+       2. DARK LUXURY
+       ===================================================== */
+    .tpl-dark { background: #101013; color: #f4f4f5; display: grid; grid-template-columns: 310px 1fr; }
+    .tpl-dark .info-box { background: #17171c; padding: 40px 30px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #2a2a32; }
+    .tpl-dark .model-name { font-family: 'Cormorant Garamond', serif; font-size: 42px; margin: 8px 0 14px; color: #fff; }
+    .tpl-dark .contact-info { border-top: 1px solid #2a2a32; border-bottom: 1px solid #2a2a32; padding: 12px 0; color: #a1a1aa; }
+    .tpl-dark .measure-list li { border-bottom: 1px solid #27272a; padding: 5px 0; }
+    .tpl-dark .measure-list li span:first-child { color: #a1a1aa; }
+    .tpl-dark .measure-list li span:last-child { font-weight: 700; color: #fff; }
+    .tpl-dark .gallery { padding: 26px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.15fr 1fr; gap: 13px; }
+    .tpl-dark .slot-1 { grid-column: span 2; }
+    .tpl-dark .photo-slot { background: #22222a; border: 1px solid #353540; }
+    .tpl-dark .placeholder { color: #71717a; }
+
+    /* =====================================================
+       3. MODERN MAGAZINE
+       ===================================================== */
+    .tpl-magazine { background: #ffffff; color: #0f172a; display: grid; grid-template-columns: 1fr 310px; }
+    .tpl-magazine .info-box { order: 2; background: #f8fafc; padding: 36px 28px; display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid var(--accent); }
+    .tpl-magazine .brand-tag { background: var(--accent); color: #fff; display: inline-block; padding: 4px 10px; width: fit-content; }
+    .tpl-magazine .model-name { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin: 12px 0; }
+    .tpl-magazine .contact-info { color: #475569; }
+    .tpl-magazine .section-title { border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 10px; color: #0f172a; }
+    .tpl-magazine .measure-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tpl-magazine .measure-list li { flex-direction: column; background: #fff; border: 1px solid #e2e8f0; padding: 7px 9px; border-radius: 6px; }
+    .tpl-magazine .measure-list li span:first-child { font-size: 10px; color: #64748b; text-transform: uppercase; }
+    .tpl-magazine .measure-list li span:last-child { font-weight: 800; font-size: 13px; }
+    .tpl-magazine .gallery { order: 1; padding: 24px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.15fr 1fr; gap: 12px; }
+    .tpl-magazine .slot-1 { grid-column: span 2; }
+
+    /* =====================================================
+       4. CLASSIC TOP HEADER
+       ===================================================== */
+    .tpl-classic-top { background: #f5f2ed; color: #222; display: flex; flex-direction: column; padding: 30px 36px; gap: 20px; }
+    .tpl-classic-top .info-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 16px; gap: 20px; }
+    .tpl-classic-top .model-name { font-family: 'Playfair Display', serif; font-size: 36px; margin: 4px 0 6px; }
+    .tpl-classic-top .measure-list { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 24px; }
+    .tpl-classic-top .measure-list li { flex-direction: column; text-align: center; }
+    .tpl-classic-top .measure-list li span:first-child { font-size: 10px; color: #666; text-transform: uppercase; }
+    .tpl-classic-top .measure-list li span:last-child { font-weight: 700; font-size: 13px; }
+    .tpl-classic-top .gallery { flex: 1; display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 12px; }
+    .tpl-classic-top .slot-1 { grid-row: span 2; }
+    .tpl-classic-top .photo-slot { border-radius: 4px; }
+
+    /* =====================================================
+       5. SOFT BLUSH / PASTEL
+       ===================================================== */
+    .tpl-pastel { background: linear-gradient(135deg, #fff5f7 0%, #fce7f3 100%); color: #3f1d2e; display: grid; grid-template-columns: 300px 1fr; padding: 24px; gap: 20px; }
+    .tpl-pastel .info-box { background: rgba(255,255,255,0.88); border-radius: 20px; padding: 30px 24px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 10px 25px rgba(190, 24, 93, 0.08); }
+    .tpl-pastel .model-name { font-family: 'Playfair Display', serif; font-style: italic; font-size: 36px; margin: 8px 0 12px; color: #831843; }
+    .tpl-pastel .measure-list li { border-bottom: 1px dotted #f9a8d4; padding: 5px 0; }
+    .tpl-pastel .measure-list li span:last-child { font-weight: 700; }
+    .tpl-pastel .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.15fr 1fr; gap: 12px; }
+    .tpl-pastel .slot-1 { grid-column: span 2; }
+    .tpl-pastel .photo-slot { border-radius: 18px; border: 3px solid #ffffff; box-shadow: 0 6px 14px rgba(0,0,0,0.06); }
+
+    /* =====================================================
+       6. POLAROID SCRAPBOOK
+       ===================================================== */
+    .tpl-polaroid { background: #e9e4dc; color: #2b2623; display: grid; grid-template-columns: 290px 1fr; padding: 26px; gap: 24px; }
+    .tpl-polaroid .info-box { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 6px; }
+    .tpl-polaroid .model-name { font-family: 'Cormorant Garamond', serif; font-size: 40px; margin: 8px 0 12px; border-bottom: 2px solid #2b2623; padding-bottom: 10px; }
+    .tpl-polaroid .measure-list li { padding: 5px 0; border-bottom: 1px solid #cfc7bc; }
+    .tpl-polaroid .measure-list li span:last-child { font-weight: 700; }
+    .tpl-polaroid .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.15fr 1fr; gap: 14px; }
+    .tpl-polaroid .slot-1 { grid-column: span 2; }
+    .tpl-polaroid .photo-slot { background: #ffffff; border: 8px solid #ffffff; border-bottom: 24px solid #ffffff; box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
+
+    /* =====================================================
+       7. AGENCY B&W
+       ===================================================== */
+    .tpl-agency { background: #ffffff; color: #000000; display: flex; flex-direction: column; padding: 28px 34px; gap: 18px; border: 10px solid #000000; }
+    .tpl-agency .info-box { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #000; padding-bottom: 12px; }
+    .tpl-agency .model-name { font-size: 36px; font-weight: 800; letter-spacing: 1px; line-height: 1; }
+    .tpl-agency .contact-info { margin-top: 6px; font-size: 11.5px; color: #333; }
+    .tpl-agency .section-title { display: none; }
+    .tpl-agency .measure-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 18px; }
+    .tpl-agency .measure-list li { gap: 6px; border-bottom: 1px solid #ddd; padding-bottom: 2px; font-size: 11.5px; }
+    .tpl-agency .measure-list li span:first-child { text-transform: uppercase; color: #555; }
+    .tpl-agency .measure-list li span:last-child { font-weight: 800; }
+    .tpl-agency .gallery { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 10px; }
+    .tpl-agency .slot-1 { grid-column: span 2; }
+
+    /* =====================================================
+       8. HERO COLLAGE
+       ===================================================== */
+    .tpl-hero-collage { background: #f8f6f2; color: #1c1917; position: relative; }
+    .tpl-hero-collage .gallery { display: contents; }
+    .tpl-hero-collage .info-box { position: absolute; left: 372px; top: 28px; right: 36px; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #d6d3d1; padding-bottom: 16px; }
+    .tpl-hero-collage .model-name { font-family: 'Playfair Display', serif; font-size: 32px; margin: 4px 0 6px; }
+    .tpl-hero-collage .measure-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+    .tpl-hero-collage .measure-list li { gap: 10px; font-size: 12px; }
+    .tpl-hero-collage .measure-list li span:last-child { font-weight: 700; }
+    .tpl-hero-collage .slot-1 { position: absolute; left: 0; top: 0; width: 340px; height: 742px; }
+    .tpl-hero-collage .photo-slot:not(.slot-1) { position: absolute; width: 204px; height: 230px; border-radius: 6px; }
+    .tpl-hero-collage .slot-2 { left: 372px; top: 215px; }
+    .tpl-hero-collage .slot-3 { left: 590px; top: 215px; }
+    .tpl-hero-collage .slot-4 { left: 808px; top: 215px; }
+    .tpl-hero-collage .slot-5 { left: 372px; top: 462px; }
+    .tpl-hero-collage .slot-6 { left: 590px; top: 462px; }
+    .tpl-hero-collage .slot-7 { left: 808px; top: 462px; }
+
+    /* =====================================================
+       9. VOGUE COVER (High Fashion Masthead)
+       ===================================================== */
+    .tpl-vogue { background: #fdfcfb; color: #111; position: relative; }
+    .tpl-vogue .gallery { display: contents; }
+    .tpl-vogue .info-box { position: absolute; top: 0; left: 0; right: 0; height: 155px; padding: 20px 36px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #111; }
+    .tpl-vogue .brand-tag { font-size: 10px; letter-spacing: 5px; }
+    .tpl-vogue .model-name { font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 700; letter-spacing: 2px; line-height: 1; }
+    .tpl-vogue .contact-info { font-size: 11.5px; color: #444; margin-top: 6px; }
+    .tpl-vogue .measure-list { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 20px; }
+    .tpl-vogue .measure-list li { flex-direction: column; }
+    .tpl-vogue .measure-list li span:first-child { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #777; }
+    .tpl-vogue .measure-list li span:last-child { font-weight: 700; font-size: 13px; }
+    .tpl-vogue .slot-1 { position: absolute; left: 36px; top: 180px; width: 390px; height: 526px; }
+    .tpl-vogue .photo-slot:not(.slot-1) { position: absolute; width: 186px; height: 254px; }
+    .tpl-vogue .slot-2 { left: 444px; top: 180px; }
+    .tpl-vogue .slot-3 { left: 644px; top: 180px; }
+    .tpl-vogue .slot-4 { left: 844px; top: 180px; }
+    .tpl-vogue .slot-5 { left: 444px; top: 452px; }
+    .tpl-vogue .slot-6 { left: 644px; top: 452px; }
+    .tpl-vogue .slot-7 { left: 844px; top: 452px; }
+
+    /* =====================================================
+       10. SWISS MINIMALIST (Putih Bersih Garis Tipis)
+       ===================================================== */
+    .tpl-swiss { background: #ffffff; color: #18181b; display: grid; grid-template-columns: 280px 1fr; padding: 34px; gap: 30px; }
+    .tpl-swiss .info-box { display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #e4e4e7; padding-right: 26px; }
+    .tpl-swiss .model-name { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin: 10px 0 16px; }
+    .tpl-swiss .contact-info { font-size: 11.5px; color: #52525b; }
+    .tpl-swiss .measure-list li { border-top: 1px solid #f4f4f5; padding: 6px 0; font-size: 12px; }
+    .tpl-swiss .measure-list li span:first-child { color: #71717a; }
+    .tpl-swiss .measure-list li span:last-child { font-weight: 700; }
+    .tpl-swiss .gallery { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 16px; }
+    .tpl-swiss .slot-1 { grid-row: span 2; }
+    .tpl-swiss .slot-7 { display: none; }
+
+    /* =====================================================
+       11. STREETWEAR / CYBER NEO
+       ===================================================== */
+    .tpl-cyber { background: #09090b; color: #fafafa; display: flex; flex-direction: column; padding: 24px; gap: 16px; font-family: 'Space Mono', monospace; }
+    .tpl-cyber .info-box { display: flex; justify-content: space-between; align-items: center; border: 2px solid var(--accent); padding: 14px 20px; background: #18181b; }
+    .tpl-cyber .brand-tag { color: var(--accent); font-size: 10px; }
+    .tpl-cyber .model-name { font-size: 28px; letter-spacing: 1px; margin: 4px 0; }
+    .tpl-cyber .contact-info { font-size: 10.5px; color: #a1a1aa; }
+    .tpl-cyber .section-title { display: none; }
+    .tpl-cyber .measure-list { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; }
+    .tpl-cyber .measure-list li { flex-direction: column; font-size: 10.5px; }
+    .tpl-cyber .measure-list li span:first-child { color: var(--accent); }
+    .tpl-cyber .gallery { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.1fr 1fr; gap: 10px; }
+    .tpl-cyber .slot-1 { grid-column: span 2; }
+    .tpl-cyber .photo-slot { border: 1px solid #3f3f46; background: #18181b; }
+
+    /* =====================================================
+       12. TERRACOTTA WARM (Arch / Sudut Melengkung)
+       ===================================================== */
+    .tpl-terracotta { background: #f4ebe1; color: #3d2c22; display: grid; grid-template-columns: 300px 1fr; padding: 28px; gap: 24px; }
+    .tpl-terracotta .info-box { background: #e8d8c8; border-radius: 16px; padding: 34px 26px; display: flex; flex-direction: column; justify-content: space-between; }
+    .tpl-terracotta .model-name { font-family: 'Playfair Display', serif; font-size: 36px; margin: 8px 0 12px; color: #2b1d14; }
+    .tpl-terracotta .measure-list li { border-bottom: 1px solid #d5bfa9; padding: 5px 0; }
+    .tpl-terracotta .measure-list li span:last-child { font-weight: 700; }
+    .tpl-terracotta .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.2fr 1fr; gap: 14px; }
+    .tpl-terracotta .slot-1 { grid-column: span 2; border-radius: 140px 140px 12px 12px !important; }
+    .tpl-terracotta .photo-slot { border-radius: 12px; }
+
+    /* =====================================================
+       13. FILM STRIP 35MM (Sinematik Gelap)
+       ===================================================== */
+    .tpl-film { background: #111111; color: #f5f5f5; display: flex; flex-direction: column; padding: 26px 34px; gap: 18px; }
+    .tpl-film .info-box { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px dashed #444; padding-bottom: 14px; }
+    .tpl-film .model-name { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 40px; }
+    .tpl-film .contact-info { font-family: 'Space Mono', monospace; font-size: 10.5px; color: #aaa; }
+    .tpl-film .measure-list { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 20px; font-family: 'Space Mono', monospace; }
+    .tpl-film .measure-list li { gap: 6px; font-size: 11px; }
+    .tpl-film .measure-list li span:first-child { color: var(--accent); }
+    .tpl-film .gallery { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1.1fr 1fr; gap: 16px; border-top: 10px dotted #333; border-bottom: 10px dotted #333; padding: 14px 0; }
+    .tpl-film .slot-1 { grid-column: span 2; }
+    .tpl-film .photo-slot { background: #1f1f1f; border: 3px solid #2a2a2a; }
+
+    /* =====================================================
+       14. LOOKBOOK CENTER (Info Tengah, Foto Kiri-Kanan)
+       ===================================================== */
+    .tpl-center { background: #f9f7f4; color: #222; display: grid; grid-template-columns: 1fr 270px 1fr; padding: 26px; gap: 18px; }
+    .tpl-center .gallery { display: contents; }
+    .tpl-center .info-box { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 20px 14px; border-left: 1px solid #ddd; border-right: 1px solid #ddd; gap: 18px; }
+    .tpl-center .model-name { font-family: 'Cormorant Garamond', serif; font-size: 34px; margin: 6px 0 10px; }
+    .tpl-center .contact-info { font-size: 11.5px; color: #555; }
+    .tpl-center .measure-list li { border-bottom: 1px dotted #ccc; padding: 4px 0; font-size: 12px; }
+    .tpl-center .slot-1 { grid-column: 1; grid-row: 1 / span 2; }
+    .tpl-center .slot-2 { grid-column: 1; grid-row: 3; }
+    .tpl-center .slot-3 { grid-column: 3; grid-row: 1; }
+    .tpl-center .slot-4 { grid-column: 3; grid-row: 2; }
+    .tpl-center .slot-5 { grid-column: 3; grid-row: 3; }
+    .tpl-center .slot-6, .tpl-center .slot-7 { display: none; }
+
+    /* =====================================================
+       15. DUAL SPLIT 50/50 (Giant Portrait Kiri)
+       ===================================================== */
+    .tpl-dual { background: #ffffff; color: #111; display: grid; grid-template-columns: 50% 50%; }
+    .tpl-dual .gallery { display: contents; }
+    .tpl-dual .slot-1 { grid-column: 1; grid-row: 1 / span 3; height: 742px; }
+    .tpl-dual .info-box { grid-column: 2; grid-row: 1; padding: 30px 32px 16px; display: flex; flex-direction: column; justify-content: space-between; }
+    .tpl-dual .model-name { font-family: 'Playfair Display', serif; font-size: 34px; margin: 4px 0 8px; }
+    .tpl-dual .contact-info { font-size: 11.5px; color: #555; margin-bottom: 14px; }
+    .tpl-dual .measure-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; border-top: 2px solid var(--accent); padding-top: 10px; }
+    .tpl-dual .measure-list li { flex-direction: column; font-size: 11px; }
+    .tpl-dual .measure-list li span:first-child { color: #777; font-size: 9.5px; text-transform: uppercase; }
+    .tpl-dual .measure-list li span:last-child { font-weight: 700; }
+    .tpl-dual .photo-slot:not(.slot-1) { margin: 4px; }
+    .tpl-dual .slot-2, .tpl-dual .slot-3, .tpl-dual .slot-4 { display: none; }
+    .tpl-dual .slot-5 { position: absolute; left: 557px; top: 270px; width: 152px; height: 444px; }
+    .tpl-dual .slot-6 { position: absolute; left: 721px; top: 270px; width: 152px; height: 444px; }
+    .tpl-dual .slot-7 { position: absolute; left: 885px; top: 270px; width: 152px; height: 444px; }
+
+    /* =====================================================
+       16. RUNWAY VERTICAL STRIP (Elegan Abu-Emas)
+       ===================================================== */
+    .tpl-runway { background: #1e2022; color: #f5f5f5; display: grid; grid-template-columns: 270px 1fr; }
+    .tpl-runway .info-box { background: #141517; padding: 38px 26px; display: flex; flex-direction: column; justify-content: space-between; border-right: 4px solid var(--accent); }
+    .tpl-runway .model-name { font-family: 'Cormorant Garamond', serif; font-size: 38px; margin: 10px 0 12px; letter-spacing: 1px; }
+    .tpl-runway .contact-info { font-size: 11.5px; color: #b0b3b8; }
+    .tpl-runway .measure-list li { border-bottom: 1px solid #2b2e33; padding: 6px 0; font-size: 12px; }
+    .tpl-runway .measure-list li span:first-child { color: #9ca3af; }
+    .tpl-runway .measure-list li span:last-child { font-weight: 700; color: var(--accent); }
+    .tpl-runway .gallery { padding: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .tpl-runway .slot-1 { grid-row: span 2; }
+    .tpl-runway .slot-2 { grid-row: span 2; }
+    .tpl-runway .slot-3 { grid-row: span 2; }
+    .tpl-runway .slot-4 { grid-row: span 2; }
+    .tpl-runway .slot-5, .tpl-runway .slot-6, .tpl-runway .slot-7 { display: none; }
+
+    /* ================= PRINT SETTINGS ================= */
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      body { background: #fff; display: block; }
+      .editor-panel, .hint { display: none !important; }
+      .preview-area { padding: 0; display: block; }
+      .card {
+        width: 297mm;
+        height: 210mm;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .photo-slot.selected { outline: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANEL EDITOR KIRI -->
+  <aside class="editor-panel">
+    <div class="editor-header">
+      <h2>Comp Card Studio</h2>
+      <p>16 Template Model Top &bull; Anti-Kepotong</p>
+    </div>
+
+    <!-- KONTROL POSISI & ZOOM FOTO -->
+    <div class="panel-section">
+      <div class="panel-title">Atur Posisi &amp; Zoom Foto</div>
+      <div class="photo-control-box">
+        <div class="status" id="selectedStatus">Klik salah satu foto untuk mengatur</div>
+        <div class="zoom-row">
+          <button class="btn-mini" id="btnZoomOut" onclick="nudgeZoom(-0.1)" disabled>-</button>
+          <input type="range" id="zoomSlider" min="1" max="3.5" step="0.05" value="1" oninput="setZoomFromSlider(this.value)" disabled>
+          <button class="btn-mini" id="btnZoomIn" onclick="nudgeZoom(0.1)" disabled>+</button>
+          <span class="zoom-val" id="zoomVal">100%</span>
+        </div>
+        <div class="mini-btns">
+          <button class="btn-mini" id="btnReplace" onclick="replaceSelectedPhoto()" disabled>Ganti Foto</button>
+          <button class="btn-mini" id="btnCenter" onclick="resetSelectedTransform()" disabled>Reset Posisi</button>
+          <button class="btn-mini" id="btnClearOne" onclick="clearSelectedPhoto()" disabled>Hapus</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PILIH TEMPLATE (16) -->
+    <div class="panel-section">
+      <div class="panel-title">1. Pilih Template (16 Model)</div>
+      <div class="template-grid">
+        <button class="tpl-btn active" onclick="setTemplate('editorial', this)">1. Editorial Split</button>
+        <button class="tpl-btn" onclick="setTemplate('dark', this)">2. Dark Luxury</button>
+        <button class="tpl-btn" onclick="setTemplate('magazine', this)">3. Modern Magazine</button>
+        <button class="tpl-btn" onclick="setTemplate('classic-top', this)">4. Classic Header</button>
+        <button class="tpl-btn" onclick="setTemplate('pastel', this)">5. Soft Blush</button>
+        <button class="tpl-btn" onclick="setTemplate('polaroid', this)">6. Polaroid Grid</button>
+        <button class="tpl-btn" onclick="setTemplate('agency', this)">7. Agency B&amp;W</button>
+        <button class="tpl-btn" onclick="setTemplate('hero-collage', this)">8. Hero Collage</button>
+        <button class="tpl-btn" onclick="setTemplate('vogue', this)">9. Vogue Cover</button>
+        <button class="tpl-btn" onclick="setTemplate('swiss', this)">10. Swiss Minimal</button>
+        <button class="tpl-btn" onclick="setTemplate('cyber', this)">11. Streetwear Neo</button>
+        <button class="tpl-btn" onclick="setTemplate('terracotta', this)">12. Terracotta Arch</button>
+        <button class="tpl-btn" onclick="setTemplate('film', this)">13. Film Strip 35mm</button>
+        <button class="tpl-btn" onclick="setTemplate('center', this)">14. Lookbook Center</button>
+        <button class="tpl-btn" onclick="setTemplate('dual', this)">15. Dual Split 50/50</button>
+        <button class="tpl-btn" onclick="setTemplate('runway', this)">16. Runway Strip</button>
+      </div>
+    </div>
+
+    <!-- WARNA AKSEN -->
+    <div class="panel-section">
+      <div class="panel-title">2. Warna Aksen</div>
+      <div class="color-row">
+        <div class="swatch" style="background:#b88a58" onclick="setAccent('#b88a58')"></div>
+        <div class="swatch" style="background:#d4af37" onclick="setAccent('#d4af37')"></div>
+        <div class="swatch" style="background:#be185d" onclick="setAccent('#be185d')"></div>
+        <div class="swatch" style="background:#0f766e" onclick="setAccent('#0f766e')"></div>
+        <div class="swatch" style="background:#1d4ed8" onclick="setAccent('#1d4ed8')"></div>
+        <div class="swatch" style="background:#dc2626" onclick="setAccent('#dc2626')"></div>
+        <div class="swatch" style="background:#111827" onclick="setAccent('#111827')"></div>
+        <input type="color" id="accentPicker" value="#b88a58" oninput="setAccent(this.value)" title="Pilih warna custom">
+      </div>
+    </div>
+
+    <!-- EDIT DATA PROFIL -->
+    <div class="panel-section">
+      <div class="panel-title">3. Edit Data Model</div>
+      <div class="form-grid">
+        <div class="form-group full"><label>Sub Judul / Tagline</label><input type="text" id="inTag" value="Model Profile" oninput="syncData()"></div>
+        <div class="form-group full"><label>Nama Lengkap</label><input type="text" id="inName" value="Zairien Cacha Maryena" oninput="syncData()"></div>
+        <div class="form-group"><label>Usia</label><input type="text" id="inAge" value="12 th" oninput="syncData()"></div>
+        <div class="form-group"><label>No. HP / WA</label><input type="text" id="inPhone" value="0817217835" oninput="syncData()"></div>
+        <div class="form-group full"><label>Email</label><input type="text" id="inEmail" value="zairiencachamaryena@gmail.com" oninput="syncData()"></div>
+        <div class="form-group"><label>Instagram</label><input type="text" id="inIG" value="@zairiencachamaryena" oninput="syncData()"></div>
+        <div class="form-group"><label>Facebook</label><input type="text" id="inFB" value="zairiencachamaryena" oninput="syncData()"></div>
+      </div>
+    </div>
+
+    <!-- EDIT UKURAN -->
+    <div class="panel-section">
+      <div class="panel-title">4. Measurements (Ukuran)</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Height (Tinggi)</label><input type="text" id="inHeight" value="148 cm" oninput="syncData()"></div>
+        <div class="form-group"><label>Weight (Berat)</label><input type="text" id="inWeight" value="37 kg" oninput="syncData()"></div>
+        <div class="form-group"><label>Chest (Dada)</label><input type="text" id="inChest" value="75 cm" oninput="syncData()"></div>
+        <div class="form-group"><label>Waist (Pinggang)</label><input type="text" id="inWaist" value="62 cm" oninput="syncData()"></div>
+        <div class="form-group"><label>Hip (Pinggul)</label><input type="text" id="inHip" value="80 cm" oninput="syncData()"></div>
+        <div class="form-group"><label>Shoe Size (Sepatu)</label><input type="text" id="inShoe" value="39 / 40" oninput="syncData()"></div>
+        <div class="form-group"><label>Eye Color (Mata)</label><input type="text" id="inEye" value="Brown" oninput="syncData()"></div>
+        <div class="form-group"><label>Hair Color (Rambut)</label><input type="text" id="inHair" value="Black" oninput="syncData()"></div>
+      </div>
+    </div>
+
+    <!-- TOMBOL AKSI -->
+    <div class="panel-section">
+      <div class="action-btns">
+        <button class="btn btn-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button>
+        <button class="btn btn-save" onclick="saveDataLocal()">Simpan Data</button>
+        <button class="btn btn-reset" onclick="resetPhotos()">Reset Foto</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- AREA PREVIEW KANVAS -->
+  <main class="preview-area">
+    <p class="hint">
+      <b>Slot kosong:</b> klik untuk upload &bull;
+      <b>Slot berisi foto:</b> geser untuk atur posisi (terkunci penuh tanpa celah), <b>scroll mouse</b> untuk zoom, <b>klik 2x</b> untuk ganti foto.
+    </p>
+    <div class="card tpl-editorial" id="compCard">
+      <div class="info-box">
+        <div>
+          <div class="brand-tag" id="outTag">Model Profile</div>
+          <h1 class="model-name" id="outName">Zairien Cacha Maryena</h1>
+          <div class="contact-info" id="outContact">
+            12 th &nbsp;|&nbsp; 0817217835<br>
+            zairiencachamaryena@gmail.com<br>
+            IG : @zairiencachamaryena<br>
+            FB : zairiencachamaryena
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Measurements</div>
+          <ul class="measure-list">
+            <li><span>Height</span><span id="outHeight">148 cm</span></li>
+            <li><span>Weight</span><span id="outWeight">37 kg</span></li>
+            <li><span>Chest</span><span id="outChest">75 cm</span></li>
+            <li><span>Waist</span><span id="outWaist">62 cm</span></li>
+            <li><span>Hip</span><span id="outHip">80 cm</span></li>
+            <li><span>Eye Color</span><span id="outEye">Brown</span></li>
+            <li><span>Hair Color</span><span id="outHair">Black</span></li>
+            <li><span>Shoe Size</span><span id="outShoe">39 / 40</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <div class="photo-slot slot-1" data-idx="0"><div class="placeholder">FOTO 1 (UTAMA)<br><small>Klik upload</small></div></div>
+        <div class="photo-slot slot-2" data-idx="1"><div class="placeholder">FOTO 2<br><small>Klik upload</small></div></div>
+        <div class="photo-slot slot-3" data-idx="2"><div class="placeholder">FOTO 3<br><small>Klik upload</small></div></div>
+        <div class="photo-slot slot-4" data-idx="3"><div class="placeholder">FOTO 4<br><small>Klik upload</small></div></div>
+        <div class="photo-slot slot-5" data-idx="4"><div class="placeholder">FOTO 5<br><small>Klik upload</small></div></div>
+        <div class="photo-slot slot-6" data-idx="5"><div class="placeholder">FOTO 6<br><small>Klik upload</small></div></div>
+        <div class="photo-slot slot-7" data-idx="6"><div class="placeholder">FOTO 7<br><small>Klik upload</small></div></div>
+      </div>
+    </div>
+  </main>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
+
+  <script>
+    const slots = document.querySelectorAll('.photo-slot');
+    const photoState = Array.from({ length: 7 }, () => ({ x: 0, y: 0, scale: 1 }));
+    let selectedIdx = null;
+    let uploadTargetIdx = null;
+
+    let isDragging = false;
+    let startX = 0, startY = 0, originX = 0, originY = 0;
+
+    function applyTransform(idx) {
+      const slot = slots[idx];
+      const img = slot.querySelector('img');
+      if (!img || !img.naturalWidth || !img.naturalHeight) return;
+
+      const slotW = slot.clientWidth;
+      const slotH = slot.clientHeight;
+      if (!slotW || !slotH) return;
+
+      const baseScale = Math.max(slotW / img.naturalWidth, slotH / img.naturalHeight);
+      const st = photoState[idx];
+
+      st.scale = Math.max(1, Math.min(3.5, st.scale));
+
+      const drawW = img.naturalWidth * baseScale * st.scale;
+      const drawH = img.naturalHeight * baseScale * st.scale;
+
+      const maxX = Math.max(0, (drawW - slotW) / 2);
+      const maxY = Math.max(0, (drawH - slotH) / 2);
+
+      st.x = Math.max(-maxX, Math.min(maxX, st.x));
+      st.y = Math.max(-maxY, Math.min(maxY, st.y));
+
+      img.style.width = (img.naturalWidth * baseScale) + 'px';
+      img.style.height = (img.naturalHeight * baseScale) + 'px';
+      img.style.transform = `translate(calc(-50% + ${st.x}px), calc(-50% + ${st.y}px)) scale(${st.scale})`;
+    }
+
+    function refreshAllPhotos() {
+      slots.forEach((_, idx) => applyTransform(idx));
+    }
+
+    function updateControlPanel() {
+      const status = document.getElementById('selectedStatus');
+      const slider = document.getElementById('zoomSlider');
+      const val = document.getElementById('zoomVal');
+      const btns = ['btnZoomOut','btnZoomIn','btnReplace','btnCenter','btnClearOne'];
+
+      if (selectedIdx === null || !slots[selectedIdx].classList.contains('has-photo')) {
+        status.textContent = 'Klik salah satu foto untuk mengatur';
+        slider.disabled = true;
+        slider.value = 1;
+        val.textContent = '100%';
+        btns.forEach(id => document.getElementById(id).disabled = true);
+        return;
+      }
+
+      const st = photoState[selectedIdx];
+      status.innerHTML = `Foto aktif: <span>FOTO ${selectedIdx + 1}</span>`;
+      slider.disabled = false;
+      slider.value = st.scale.toFixed(2);
+      val.textContent = Math.round(st.scale * 100) + '%';
+      btns.forEach(id => document.getElementById(id).disabled = false);
+    }
+
+    function selectSlot(idx) {
+      slots.forEach(s => s.classList.remove('selected'));
+      selectedIdx = idx;
+      if (idx !== null) slots[idx].classList.add('selected');
+      updateControlPanel();
+    }
+
+    slots.forEach((slot, idx) => {
+      slot.addEventListener('click', () => {
+        if (!slot.classList.contains('has-photo')) {
+          uploadTargetIdx = idx;
+          const input = document.getElementById('fileInput');
+          input.value = '';
+          input.click();
+        } else {
+          selectSlot(idx);
+        }
+      });
+
+      slot.addEventListener('dblclick', () => {
+        if (slot.classList.contains('has-photo')) {
+          uploadTargetIdx = idx;
+          const input = document.getElementById('fileInput');
+          input.value = '';
+          input.click();
+        }
+      });
+
+      slot.addEventListener('pointerdown', (e) => {
+        if (!slot.classList.contains('has-photo')) return;
+        selectSlot(idx);
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        originX = photoState[idx].x;
+        originY = photoState[idx].y;
+        slot.classList.add('dragging');
+        slot.setPointerCapture(e.pointerId);
+      });
+
+      slot.addEventListener('pointermove', (e) => {
+        if (!isDragging || selectedIdx !== idx) return;
+        photoState[idx].x = originX + (e.clientX - startX);
+        photoState[idx].y = originY + (e.clientY - startY);
+        applyTransform(idx);
+      });
+
+      slot.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        slot.classList.remove('dragging');
+        try { slot.releasePointerCapture(e.pointerId); } catch {}
+      });
+
+      slot.addEventListener('pointercancel', () => {
+        isDragging = false;
+        slot.classList.remove('dragging');
+      });
+
+      slot.addEventListener('wheel', (e) => {
+        if (!slot.classList.contains('has-photo')) return;
+        e.preventDefault();
+        selectSlot(idx);
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        photoState[idx].scale = Math.min(3.5, Math.max(1, +(photoState[idx].scale + delta).toFixed(2)));
+        applyTransform(idx);
+        updateControlPanel();
+      }, { passive: false });
+    });
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file || uploadTargetIdx === null) return;
+      const idx = uploadTargetIdx;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        photoState[idx] = { x: 0, y: 0, scale: 1 };
+        const img = new Image();
+        img.alt = 'Model Photo';
+        img.onload = function() {
+          slots[idx].innerHTML = '';
+          slots[idx].appendChild(img);
+          slots[idx].classList.add('has-photo');
+          applyTransform(idx);
+          selectSlot(idx);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setZoomFromSlider(val) {
+      if (selectedIdx === null) return;
+      photoState[selectedIdx].scale = parseFloat(val);
+      applyTransform(selectedIdx);
+      document.getElementById('zoomVal').textContent = Math.round(photoState[selectedIdx].scale * 100) + '%';
+    }
+
+    function nudgeZoom(step) {
+      if (selectedIdx === null) return;
+      photoState[selectedIdx].scale = Math.min(3.5, Math.max(1, +(photoState[selectedIdx].scale + step).toFixed(2)));
+      applyTransform(selectedIdx);
+      updateControlPanel();
+    }
+
+    function resetSelectedTransform() {
+      if (selectedIdx === null) return;
+      photoState[selectedIdx] = { x: 0, y: 0, scale: 1 };
+      applyTransform(selectedIdx);
+      updateControlPanel();
+    }
+
+    function replaceSelectedPhoto() {
+      if (selectedIdx === null) return;
+      uploadTargetIdx = selectedIdx;
+      const input = document.getElementById('fileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function clearSelectedPhoto() {
+      if (selectedIdx === null) return;
+      const label = selectedIdx === 0 ? 'FOTO 1 (UTAMA)<br><small>Klik upload</small>' : `FOTO ${selectedIdx + 1}<br><small>Klik upload</small>`;
+      slots[selectedIdx].innerHTML = `<div class="placeholder">${label}</div>`;
+      slots[selectedIdx].classList.remove('has-photo', 'selected');
+      photoState[selectedIdx] = { x: 0, y: 0, scale: 1 };
+      selectedIdx = null;
+      updateControlPanel();
+    }
+
+    function resetPhotos() {
+      slots.forEach((slot, i) => {
+        const label = i === 0 ? 'FOTO 1 (UTAMA)<br><small>Klik upload</small>' : `FOTO ${i + 1}<br><small>Klik upload</small>`;
+        slot.innerHTML = `<div class="placeholder">${label}</div>`;
+        slot.classList.remove('has-photo', 'selected');
+        photoState[i] = { x: 0, y: 0, scale: 1 };
+      });
+      selectedIdx = null;
+      updateControlPanel();
+    }
+
+    function setTemplate(tpl, btn) {
+      document.getElementById('compCard').className = 'card tpl-' + tpl;
+      document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      requestAnimationFrame(() => setTimeout(refreshAllPhotos, 30));
+    }
+
+    function setAccent(color) {
+      document.documentElement.style.setProperty('--accent', color);
+      document.getElementById('accentPicker').value = color;
+    }
+
+    function syncData() {
+      document.getElementById('outTag').textContent = document.getElementById('inTag').value;
+      document.getElementById('outName').textContent = document.getElementById('inName').value;
+
+      const age = document.getElementById('inAge').value;
+      const phone = document.getElementById('inPhone').value;
+      const email = document.getElementById('inEmail').value;
+      const ig = document.getElementById('inIG').value;
+      const fb = document.getElementById('inFB').value;
+
+      document.getElementById('outContact').innerHTML =
+        `${age} &nbsp;|&nbsp; ${phone}<br>${email}<br>IG : ${ig}<br>FB : ${fb}`;
+
+      document.getElementById('outHeight').textContent = document.getElementById('inHeight').value;
+      document.getElementById('outWeight').textContent = document.getElementById('inWeight').value;
+      document.getElementById('outChest').textContent = document.getElementById('inChest').value;
+      document.getElementById('outWaist').textContent = document.getElementById('inWaist').value;
+      document.getElementById('outHip').textContent = document.getElementById('inHip').value;
+      document.getElementById('outEye').textContent = document.getElementById('inEye').value;
+      document.getElementById('outHair').textContent = document.getElementById('inHair').value;
+      document.getElementById('outShoe').textContent = document.getElementById('inShoe').value;
+    }
+
+    function saveDataLocal() {
+      const fields = ['inTag','inName','inAge','inPhone','inEmail','inIG','inFB','inHeight','inWeight','inChest','inWaist','inHip','inShoe','inEye','inHair'];
+      const data = {};
+      fields.forEach(id => data[id] = document.getElementById(id).value);
+      localStorage.setItem('compCardData', JSON.stringify(data));
+      alert('Data profil berhasil disimpan di browser!');
+    }
+
+    function loadDataLocal() {
+      const raw = localStorage.getItem('compCardData');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      Object.keys(data).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = data[id];
+      });
+      syncData();
+    }
+
+    window.addEventListener('resize', refreshAllPhotos);
+    loadDataLocal();
+  </script>
+</body>
+</html>
